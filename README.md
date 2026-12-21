@@ -38,14 +38,31 @@ Try **Examples → Multiple jobs** to explore the interface without pasting your
 
 In the first job, `>>` appends standard output to the log. The following `2>&1` sends errors to that same destination. Order matters. Moving `2>&1` before the append would leave errors going to the original standard output.
 
+## 🟧 Find the Friday collision
+
+Select **Examples → Friday collision**. The first two jobs run every 15 minutes. One runs Monday through Friday and the other runs Friday through Sunday. Both include Friday, so they start together **96 times** that day.
+
+1. Find the amber row in the **Weekly heatmap**. Choose an hour to see the exact minutes and line numbers. Use the arrows to explore other weeks.
+2. Look at **Shared output**. Both jobs append to the same log. Their messages can interleave even if both jobs succeed.
+3. Read the error on line 3. The weekday range `10-1` includes an impossible weekday. Select **Preview suggested fix** to see a valid example and its meaning.
+4. Check the proposed schedule before choosing **Apply to line 3**. The example uses `MON-FRI`, which introduces more collisions. Try `6-7` instead and compare the heatmap.
+
+<details>
+<summary>📷 See the Friday example in light mode</summary>
+
+![The full weekday validation error, a proposed fix and a heatmap with Friday highlighted](docs/friday.png)
+
+</details>
+
 ## 🛠️ Inside the inspector
 
 | View | What it shows |
 | --- | --- |
 | **Crontab overview** | Original line numbers, summaries and errors. A bad line leaves other jobs available. |
-| **Schedule** | The meaning of each field and how the two day fields interact. |
+| **Schedule** | The meaning of each field and a contextual **Did you know?** tip. |
 | **Command** | Common arguments, pipes and redirections in the order they appear. |
 | **Diagnostics** | Hints about command lookup, unescaped `%`, discarded output and possible overlapping runs. |
+| **Weekly heatmap** | Starts per hour across all valid lines in the selected Monday–Sunday week. Brighter green means more starts. Amber marks a minute with multiple jobs. |
 | **Next 5 runs** | Upcoming matching minutes in UTC or your browser’s local time. |
 
 Use the sun icon to switch themes. **Clear** removes all pasted entries and results.
@@ -68,7 +85,9 @@ Use wildcards, lists, ranges, steps and three-letter names such as `JAN` and `MO
 - Use five-field user schedules. Anything after field five is treated as command text. Remove system username fields and convert seconds-based schedules or macros first.
 - The editor accepts batches up to 65,536 characters and jobs up to 4,096 characters per line.
 - Predictions look ahead 40 years. Daylight saving behavior varies by cron daemon. Check server logs for actual execution.
-- Command explanations are approximate, especially for nested shell syntax. The overlap hint concerns repeated runs of one job. It does not compare different jobs.
+- Command explanations are approximate, especially for nested shell syntax. The overlap hint concerns repeated runs of one job. Collision detection compares exact start minutes across jobs in the displayed week. It cannot measure how long commands run.
+- Shared output warnings compare literal paths in common shell redirects across valid jobs, even when the schedules differ. Variables, symlinks and writes inside scripts are outside the check.
+- Suggested fixes are examples for malformed fields and common macros. Missing fields and ambiguous inputs may need manual edits. Applying a suggestion changes only the text in the editor and reruns analysis.
 
 ## 🔒 Privacy
 

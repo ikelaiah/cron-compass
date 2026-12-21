@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const {readFileSync} = require('node:fs')
 const {runInNewContext} = require('node:vm')
 const html = readFileSync(__dirname+'/index.html','utf8')
-const {parse,parseCrontab,nextRuns,inspect} = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0]+';({parse,parseCrontab,nextRuns,inspect})')
+const {parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip} = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0]+';({parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip})')
 function predictions(line,now='2025-01-03T23:45Z',local=false){
   return Array.from(nextRuns(parse(line),new Date(now),local),d=>d.toISOString().slice(0,16))
 }
@@ -58,4 +58,51 @@ test('batch and line limits are explicit and never silently truncate',()=>{
   const {entries}=parseCrontab('x'.repeat(4097)+'\n0 0 * * * echo ok')
   assert.match(entries[0].error,/exceeds/)
   assert.equal(entries[1].job.command,'echo ok')
+})
+
+const fridaySample = ['1-5','5-7','10-1'].map((range,i)=>
+  '*/15 * * * '+range+' sync'+i+' >> /var/log/sync.log 2>&1').join('\n')
+const monday = new Date('2026-01-05T12:00Z')
+test('Friday overlap includes only valid lines and counts exact minutes',()=>{
+  const {entries}=parseCrontab(fridaySample)
+  const week=weekly(entries,monday)
+  assert.equal(week[4].hours[0].starts,8)
+  assert.equal(week[4].hours.reduce((n,h)=>n+h.collisions,0),96)
+  assert.deepEqual([...week[4].involved],[1,2])
+  assert.equal(week[5].involved.size,0)
+  assert.match(tip(entries[0].job),/Sunday/)
+  assert.match(entries[2].error,/0 to 7/)
+  assert.equal(entries[2].fix.preview,'*/15 * * * MON-FRI sync2 >> /var/log/sync.log 2>&1')
+})
+test('calendar restrictions and different minutes do not create false collisions',()=>{
+  const {entries}=parseCrontab('0 1 * * MON\n5 1 * * MON\n0 1 12 JAN *')
+  const first=weekly(entries,monday)[0]
+  assert.equal(first.hours[1].starts,2)
+  assert.equal(first.hours[1].collisions,0)
+  assert.equal(weekly(entries,monday,false,1)[0].hours[1].collisions,1)
+})
+test('local heatmap omits spring gap and counts fall repeats without self-collisions',()=>{
+  const old=process.env.TZ
+  try{
+    process.env.TZ='America/New_York'
+    const {entries}=parseCrontab('30 1,2 * * *')
+    assert.equal(weekly(entries,new Date('2025-03-09T12:00Z'),true)[6].hours[2].starts,0)
+    const fallback=weekly(entries,new Date('2025-11-02T12:00Z'),true)[6].hours[1]
+    assert.equal(fallback.starts,2)
+    assert.equal(fallback.collisions,0)
+  }finally{if(old) process.env.TZ=old;else delete process.env.TZ}
+})
+test('shared output detects append and truncate while ignoring input and null',()=>{
+  const rows=parseCrontab('0 1 * * * a >> "a b" 2>&1\n0 2 * * * b 2>"a b"\n0 3 * * * c < "a b"\n* * * * * d >/dev/null\n* * * * * e >/dev/null').entries
+  const files=sharedOutputs(rows)
+  assert.equal(files.length,1)
+  assert.equal(files[0].file,'a b')
+  assert.equal(files[0].overwrite,true)
+  assert.deepEqual([...files[0].lines],[1,2])
+})
+test('suggestions preserve whitespace and command and avoid guessing missing fields',()=>{
+  const {entries}=parseCrontab('  0  9 * * 5-1 echo "$HOME"\n@daily echo hi\n0 2 * *')
+  assert.equal(entries[0].fix.preview,'  0  9 * * 1-5 echo "$HOME"')
+  assert.equal(entries[1].fix.preview,'0 0 * * * echo hi')
+  assert.equal(entries[2].fix,undefined)
 })

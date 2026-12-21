@@ -91,7 +91,6 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 }
 #batch{margin-top:22px;overflow:hidden}
 #counts{padding:14px 18px;font:13px/1.6 var(--mono);color:var(--muted)}
-#entries{max-height:280px;overflow:auto}
 .entry{width:100%;display:grid;grid-template-columns:82px minmax(0,1fr) minmax(0,1fr) 16px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 18px}
 .entry:focus-visible{outline-offset:-3px}
 .entry[aria-pressed=true]{background:color-mix(in srgb,var(--mint) 7%,var(--panel));box-shadow:inset 3px 0 var(--mint)}
@@ -105,6 +104,35 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 .entry .source{grid-area:2/2}
 .entry code{font-size:12px}
 }
+.entry.invalid span:not(.source){white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.5}
+.fix{padding:0 18px 14px;color:var(--ink);font:14px/1.6 Arial,sans-serif;overflow-wrap:anywhere}
+.fix summary{color:var(--mint);font-weight:bold;display:list-item}
+.fix code{display:block;white-space:pre-wrap;padding:10px;background:var(--well);margin:8px 0}
+.fix button{margin-top:10px}
+#tip{margin-top:17px;font-size:14px}
+#tip strong{color:var(--mint)}
+#insights{margin-top:20px;padding:22px;overflow-wrap:anywhere}
+#insights .row{flex-wrap:wrap}
+#week{font:13px var(--mono);color:var(--muted)}
+#map{display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:4px;font:12px var(--mono);color:var(--muted);align-items:center;margin:18px 0}
+.cell{height:23px;border-radius:4px;background:var(--soft);padding:0}
+.cell.active{background:color-mix(in srgb,var(--mint) var(--level),var(--soft))}
+.cell.overlap{background:#edb45e}
+.cell:hover,.cell[aria-pressed=true]{outline:2px solid var(--ink)}
+.cell:disabled{cursor:default;outline:none}
+#slot{font:13px/1.65 var(--mono);white-space:pre-line;max-height:220px;overflow:auto}
+#findings{line-height:1.6}
+#findings div{margin-top:9px}
+#findings strong{color:#ffcb79}
+.light #findings strong{color:#914600}
+#insights p{font-size:14px}
+@media(max-width:650px){
+#map{gap:2px;grid-template-columns:28px repeat(24,minmax(0,1fr));font-size:10px}
+#insights{padding:12px}
+#week{width:100%;order:3}
+#map .cell{height:28px}
+.entry.invalid{grid-template-columns:40px minmax(0,1fr) 10px}
+}
 </style>
 <header><nav>
 <div class="logo"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><path d="M18 1v5M18 30v5M1 18h5M30 18h5M26 10l-5 11-11 5 5-11Z"/><path fill="currentColor" d="m26 10-5 11-6-6Z"/></svg>Cron Compass</div>
@@ -116,7 +144,7 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 <div class="hero"><div><h1>Cron inspector</h1><p>Decode schedules, inspect commands, and spot potential issues.</p></div><canvas width="880" height="352" aria-hidden="true"></canvas></div>
 <section class="editor">
 <div class="row bar"><span class="dots"></span><label for="job">crontab</label>
-<select class="push" id="examples" aria-label="Load example"><option value="" disabled selected>Examples</option><option>Weekday sync</option><option>Daily backup</option><option>Monthly report</option><option>Common pitfalls</option><option>Multiple jobs</option></select>
+<select class="push" id="examples" aria-label="Load example"><option value="" disabled selected>Examples</option><option>Weekday sync</option><option>Daily backup</option><option>Monthly report</option><option>Common pitfalls</option><option>Multiple jobs</option><option>Friday collision</option></select>
 <button id="clear"><i data-icon="trash"></i>Clear</button></div>
 <div class="input"><span class="prompt">$</span><textarea id="job" rows="2" placeholder="Paste one or more jobs, one per line…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
 <div id="error" role="alert" hidden></div>
@@ -128,11 +156,17 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 <div class="grid" id="results" hidden>
 <section>
 <div class="tabs"><button data-view="schedule"><i data-icon="calendar"></i>Schedule</button><button data-view="command"><i data-icon="terminal"></i>Command</button><button data-view="checks"><i data-icon="pulse"></i>Diagnostics</button></div>
-<div class="content" id="schedule"><div class="row eyebrow"><i data-icon="check"></i>Valid schedule</div><h3 id="summary" aria-live="polite"></h3><div class="fields"></div><p id="rule"></p></div>
+<div class="content" id="schedule"><div class="row eyebrow"><i data-icon="check"></i>Valid schedule</div><h3 id="summary" aria-live="polite"></h3><div class="fields"></div><p id="rule"></p><p id="tip"></p></div>
 <div class="content" id="command"></div><div class="content" id="checks"></div>
 </section>
 <section class="runs"><h2><i data-icon="clock"></i>Next 5 runs<select class="push" id="zone" aria-label="Prediction time zone"><option>UTC</option><option value="local">Local time</option></select></h2><div id="times"></div></section>
 </div>
+<section id="insights" hidden>
+<div class="row"><h2>Weekly heatmap</h2><span id="week" class="push"></span>
+<button id="previous" aria-label="Previous week">←</button><button id="today">This week</button><button id="next" aria-label="Next week">→</button></div>
+<p>All valid jobs · Brighter green means more starts. Amber marks simultaneous starts. Select an active hour for details.</p>
+<div id="map"></div><div id="slot" aria-live="polite"></div><div id="findings"></div>
+</section>
 <footer><i data-icon="lock"></i>Your input stays in this tab. Cron Compass never saves or runs it.</footer>
 </main>
 <dialog><h2>Linux cron syntax<button class="push" aria-label="Close">✕</button></h2>
@@ -151,22 +185,26 @@ function field(raw,i){
   const min = [0,0,1,1,0][i], max = [59,23,31,12,7][i]
   const names = [null,null,null,months,days][i]
   const values = new Set()
-  function fail(){throw Error(labels[i]+' must use values from '+min+' to '+max+' with valid lists, ranges or steps.')}
+  function fail(reason){
+    const hint=['Use 0 for the top of the hour.','Use 0 for midnight.','The first day is 1.','JAN through DEC also work.','Sunday is 0 or 7. MON-FRI means weekdays.'][i]
+    throw Error(labels[i]+' “'+raw+'” — '+(reason||'use values from '+min+' to '+max+'.')+' '+hint)
+  }
   function number(s){
     const n = /^\d+$/.test(s) ? Number(s) : names?.findIndex(v=>v.toLowerCase()===s.toLowerCase())+min
-    if(!(n>=min && n<=max)) fail()
+    if(!(n>=min && n<=max)) fail((s?'“'+s+'” is outside the allowed values. ':'A value is missing. ')+'Use '+min+' to '+max+'.')
     return n
   }
   for(const item of raw.split(',')){
     const [base,stride,...extra] = item.split('/')
-    if(extra.length || (stride!==undefined && (!/^\d+$/.test(stride) || !Number.isSafeInteger(+stride) || +stride<1))) fail()
+    if(extra.length || (stride!==undefined && (!/^\d+$/.test(stride) || !Number.isSafeInteger(+stride) || +stride<1))) fail('a step must be a positive whole number, as in */2.')
     let start=min, end=max
     if(base!=='*'){
       const parts=base.split('-')
-      if(parts.length>2 || (stride && parts.length===1)) fail()
+      if(parts.length>2) fail('a range needs two endpoints, such as '+min+'-'+max+'.')
+      if(stride && parts.length===1) fail('apply a step to * or an ascending range, as in */2.')
       start=number(parts[0])
       end=number(parts.at(-1))
-      if(end<start) fail()
+      if(end<start) fail('ranges must increase. Split a wraparound into a list.')
     }
     for(let n=start;n<=end;n+=Number(stride||1)) values.add(n)
   }
@@ -181,7 +219,7 @@ function parse(line){
   const input=line.trim()
   if(!input || /[\r\n]/.test(input)) throw Error('Enter one Linux user crontab line.')
   const parts=input.split(/\s+/,5)
-  if(parts.length!==5) throw Error('Expected five fields — minute, hour, day of month, month and weekday.')
+  if(parts.length!==5) throw Error('Expected five fields — minute, hour, day of month, month and weekday. Use * for any value. For example, 0 9 * * * means daily at 09:00.')
   const fields=parts.map(field)
   const command=input.replace(/^(?:\S+\s+){4}\S+\s*/,'')
   const [m,h,d,mo,w]=fields
@@ -216,23 +254,121 @@ function parseCrontab(source){
       row.job=parse(line)
     } catch(e){
       row.error=e.message
+      if(line.length<=4096) row.fix=correction(line)
     }
     entries.push(row)
   }
   return {entries,skipped}
 }
 
+function matchesDate(job,month,date,weekday){
+  const [,,d,mo,w]=job.fields
+  const dom=d.values.has(date)
+  const dow=w.values.has(weekday)||(weekday===0 && w.values.has(7))
+  return mo.values.has(month) && (job.either?dom||dow:dom&&dow)
+}
+
+// Count starts by wall-clock minute. A repeated minute occurs twice on a fallback day.
+function weekly(rows,now,local=false,offset=0){
+  const get=(date,key)=>date['get'+(local?'':'UTC')+key]()
+  const anchor=Date.UTC(get(now,'FullYear'),get(now,'Month'),get(now,'Date')-(get(now,'Day')+6)%7+offset*7)
+  return Array.from({length:7},(_,i)=>{
+    const day=new Date(anchor+i*86400000)
+    const jobs=rows.filter(r=>r.job && matchesDate(r.job,day.getUTCMonth()+1,day.getUTCDate(),day.getUTCDay()))
+    const repeats=new Uint8Array(1440)
+    if(local){
+      const midnight=n=>new Date(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate()+n)
+      const end=+midnight(1)
+      for(let t=+midnight(0);t<end;t+=60000){
+        const time=new Date(t)
+        repeats[time.getHours()*60+time.getMinutes()]++
+      }
+    }else repeats.fill(1)
+    const counts=new Uint32Array(1440)
+    const first=new Uint32Array(1440)
+    const involved=new Set()
+    for(const {job,number} of jobs){
+      for(const hour of job.fields[1].values){
+        for(const minute of job.fields[0].values){
+          const slot=hour*60+minute
+          if(!repeats[slot]) continue
+          counts[slot]++
+          if(counts[slot]===1) first[slot]=number
+          else {involved.add(first[slot]);involved.add(number)}
+        }
+      }
+    }
+    const hours=Array.from({length:24},(_,h)=>{
+      let starts=0,collisions=0
+      for(let s=h*60;s<(h+1)*60;s++){
+        starts+=counts[s]*repeats[s]
+        if(counts[s]>1) collisions+=repeats[s]
+      }
+      return {starts,collisions}
+    })
+    return {day,jobs,hours,counts,repeats,involved}
+  })
+}
+
+function sharedOutputs(rows){
+  const files=new Map()
+  for(const row of rows){
+    if(!row.job) continue
+    for(const {file,overwrite} of inspect(row.job.command).outputs){
+      if(!files.has(file)) files.set(file,{file,lines:new Set(),overwrite:false})
+      const target=files.get(file)
+      target.lines.add(row.number)
+      target.overwrite ||= overwrite
+    }
+  }
+  return [...files.values()].filter(f=>f.lines.size>1)
+}
+
+function correction(line){
+  const tokens=[...line.matchAll(/\S+/g)]
+  const macros={'@hourly':'0 * * * *','@daily':'0 0 * * *','@midnight':'0 0 * * *','@weekly':'0 0 * * 0','@monthly':'0 0 1 * *','@yearly':'0 0 1 1 *','@annually':'0 0 1 1 *'}
+  let preview=line
+  if(line.trimStart().startsWith('@')){
+    const replacement=macros[tokens[0][0]]
+    if(!replacement) return
+    preview=line.replace(tokens[0][0],replacement)
+  }else{
+    if(tokens.length<5) return
+    for(let i=4;i>=0;i--){
+      const token=tokens[i], raw=token[0]
+      try{field(raw,i);continue}catch{}
+      const reversed=raw.match(/^(\d+|[a-z]{3})-(\d+|[a-z]{3})$/i)
+      let example=['0','0','1','JAN','MON-FRI'][i]
+      if(reversed){
+        const swap=reversed[2]+'-'+reversed[1]
+        try{field(swap,i);example=swap}catch{}
+      }
+      preview=preview.slice(0,token.index)+example+preview.slice(token.index+raw.length)
+    }
+  }
+  if(preview===line || preview.length>4096) return
+  try{return {preview,summary:parse(preview).summary}}catch{}
+}
+
+function tip(job){
+  const [m,,,,w]=job.fields
+  if(job.either) return 'When both day fields are restricted, either can trigger the job. A match in both still starts it only once.'
+  if(w.raw!=='*') return 'Both 0 and 7 mean Sunday. Ranges include both endpoints, so 1–5 and 5–7 share Friday.'
+  if(job.command.includes('2>&1')) return 'Redirects are read left to right. Put 2>&1 after the log redirect to send errors to that log too.'
+  if(m.raw.includes('/')) return 'Minute steps restart at the top of each hour. For example, */40 matches :00 and :40, then :00 again.'
+  if(job.command.includes('%')) return 'Cron treats an unescaped % as the start of standard input, even inside quotes.'
+  return 'A matching minute can start another copy while a previous run is still active. Check run times in your logs.'
+}
 // Scan calendar days first so sparse expressions such as Feb 29 stay cheap.
 function nextRuns(job,now,local=false){
-  const [m,h,d,mo,w]=job.fields.map(f=>f.values)
+  const [m,h]=job.fields.map(f=>f.values)
   const get=(date,key)=>date['get'+(local?'':'UTC')+key]()
   const cursor=new Date(now)
   cursor[local?'setHours':'setUTCHours'](0,0,0,0)
   const runs=[]
   for(let i=0;i<366*40 && runs.length<5;i++){
-    const start=+cursor, day=get(cursor,'Day')
-    const dom=d.has(get(cursor,'Date')), dow=w.has(day)||(day===0 && w.has(7))
-    const match=mo.has(get(cursor,'Month')+1) && (job.either?dom||dow:dom&&dow)
+    const start=+cursor
+    const match=matchesDate(job,get(cursor,'Month')+1,get(cursor,'Date'),get(cursor,'Day'))
     if(local) cursor.setHours(24,0,0,0)
     else cursor.setUTCDate(cursor.getUTCDate()+1)
     if(!match) continue
@@ -245,7 +381,7 @@ function nextRuns(job,now,local=false){
 }
 
 function inspect(command){
-  const details=[],warnings=[]
+  const details=[],warnings=[],outputs=[]
   const warn=(a,b)=>warnings.push([a,b])
   let body=command
   for(let i=0;i<body.length;i++){
@@ -284,6 +420,10 @@ function inspect(command){
       const target=tokens[++i]
       if(!target) warn('Missing destination','Check the redirection after '+t)
       details.push([t+' '+(target||''),t.endsWith('<')?'Read standard input from this file.':(t.endsWith('>>')?'Append ':'Overwrite with ')+(t.startsWith('2')?'stderr':'stdout')+'.'])
+      if(target && t.includes('>')){
+        const file=target.replace(/^(['"])(.*)\1$/,'$2')
+        if(file && file!=='/dev/null' && !/[$\x60*?<>|&;]/.test(file)) outputs.push({file,overwrite:!t.endsWith('>>')})
+      }
       if(target==='/dev/null') warn('Discarded output','Check where errors go before relying on this job for alerts.')
     }else if(['|','||','&&',';','&'].includes(t)){
       details.push([t,{'|':'Pipe output to the next command.','||':'Continue on failure.','&&':'Continue on success.',';':'Run sequentially.','&':'Run in the background.'}[t]])
@@ -295,7 +435,7 @@ function inspect(command){
       executable=false
     }else details.push(['Argument',t])
   }
-  return {details,warnings}
+  return {details,warnings,outputs}
 }
 </script>
 <script>
@@ -341,6 +481,7 @@ $('#guide').onclick=()=>$('dialog').showModal()
 $('dialog button').onclick=()=>$('dialog').close()
 const samples=['*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log/sync.log 2>&1','0 2 * * * /opt/backup.sh','30 8 1 * * /usr/bin/node /app/report.js','* * * * * ./cleanup.sh > /dev/null 2>&1']
 samples.push('*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log/sync.log 2>&1\n0 2 * * * /opt/backup.sh\n30 8 1 * * /usr/bin/node /app/report.js')
+samples.push(['1-5','5-7','10-1'].map((range,i)=>'*/15 * * * '+range+' /usr/bin/python3 /opt/scripts/sync'+(i+1)+'.py >> /var/log/sync.log 2>&1').join('\n'))
 const input=$('#job')
 let current
 function add(parent,tag,text,cls=''){
@@ -375,7 +516,97 @@ function view(name){
   }
 }
 for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>view(b.dataset.view)
+let analyzed=[],weekOffset=0
+const lineNames=lines=>Array.from(lines,n=>'L'+n).join(', ')
+function showWeek(){
+  if(!analyzed.length) return
+  const local=$('#zone').value==='local'
+  const week=weekly(analyzed,new Date(),local,weekOffset)
+  const label=date=>months[date.getUTCMonth()]+' '+date.getUTCDate()
+  $('#insights').hidden=false
+  $('#week').textContent=label(week[0].day)+' – '+label(week[6].day)+', '+week[6].day.getUTCFullYear()+' · '+(local?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC')
+  const map=$('#map'), findings=$('#findings'), slot=$('#slot')
+  map.replaceChildren()
+  findings.replaceChildren()
+  slot.replaceChildren()
+  add(map,'span','')
+  for(let h=0;h<24;h++) add(map,'span',h%3?'':pad(h))
+  const peak=Math.max(1,...week.flatMap(d=>d.hours.map(h=>h.starts)))
+  let selected
+  function finding(title,text){
+    const item=add(findings,'div','')
+    add(item,'strong',title+' · ')
+    add(item,'span',text)
+  }
+  for(const day of week){
+    const name=days[day.day.getUTCDay()]
+    add(map,'span',name)
+    const collisions=day.hours.reduce((sum,h)=>sum+h.collisions,0)
+    if(collisions) finding(name+' collision',lineNames(day.involved)+' involved in simultaneous starts at '+collisions+(collisions===1?' minute.':' minutes.'))
+    day.hours.forEach(({starts,collisions},h)=>{
+      const cell=add(map,'button','','cell')
+      const title=name+' '+label(day.day)+' '+pad(h)+':00 · '+starts+' starts'
+      cell.title=title+(collisions?' · '+collisions+' shared minutes':'')
+      cell.setAttribute('aria-label',cell.title)
+      cell.disabled=!starts
+      if(!starts) return
+      cell.classList.add(collisions?'overlap':'active')
+      cell.style.setProperty('--level',30+65*Math.sqrt(starts/peak)+'%')
+      cell.setAttribute('aria-pressed','false')
+      cell.onclick=()=>{
+        selected?.setAttribute('aria-pressed','false')
+        selected=cell
+        cell.setAttribute('aria-pressed','true')
+        const lines=[title]
+        for(let m=0;m<60;m++){
+          const index=h*60+m
+          if(!day.counts[index]) continue
+          const matches=day.jobs.filter(({job})=>job.fields[1].values.has(h)&&job.fields[0].values.has(m))
+          lines.push(pad(h)+':'+pad(m)+'  '+lineNames(matches.map(r=>r.number))+(day.repeats[index]>1?' (twice)':''))
+        }
+        slot.textContent=lines.join('\n')
+      }
+    })
+  }
+  if(analyzed.length>1 && !findings.childElementCount) add(findings,'p','No simultaneous starts among valid entries this week.')
+  for(const {file,lines,overwrite} of sharedOutputs(analyzed)){
+    finding('Shared output',lineNames(lines)+' redirect to '+file+'. '+(overwrite?'A write may overwrite earlier output.':'Concurrent writes may mix log entries.'))
+  }
+}
+$('#previous').onclick=()=>{weekOffset--;showWeek()}
+$('#next').onclick=()=>{weekOffset++;showWeek()}
+$('#today').onclick=()=>{weekOffset=0;showWeek()}
+
+function offerFix(parent,row){
+  if(!row.fix) return
+  const panel=add(parent,'details','','fix')
+  add(panel,'summary','Preview suggested fix · L'+row.number)
+  add(panel,'p','One valid example. Check that it matches your intent before applying.')
+  add(panel,'code',row.fix.preview)
+  add(panel,'div',row.fix.summary)
+  const apply=add(panel,'button','Apply to line '+row.number,'primary')
+  apply.onclick=()=>{
+    const lines=input.value.split('\n')
+    if(lines[row.number-1]!==row.line) return
+    lines[row.number-1]=row.fix.preview
+    const updated=lines.join('\n')
+    if(updated.length>65536){
+      apply.textContent='Split this batch first. The edit exceeds 65,536 characters.'
+      return
+    }
+    input.value=updated
+    analyze()
+    const target=$('#entries button[data-line="'+row.number+'"]')
+    if(target){target.click();target.focus()}
+    else input.focus()
+  }
+}
+
 function reset(){
+  analyzed=[]
+  $('#insights').hidden=true
+  for(const selector of ['#map','#slot','#findings']) $(selector).replaceChildren()
+
   $('#batch').hidden=true
   $('#entries').replaceChildren()
   $('#counts').textContent=''
@@ -384,7 +615,7 @@ function reset(){
 function clearDetails(){
   current=null
   $('#results').hidden=$('#error').hidden=true
-  for(const s of ['#summary','.fields','#rule','#command','#checks','#times','#error']) $(s).replaceChildren()
+  for(const s of ['#summary','#tip','.fields','#rule','#command','#checks','#times','#error']) $(s).replaceChildren()
 }
 function analyze(){
   reset()
@@ -393,13 +624,16 @@ function analyze(){
   catch(e){return showError(e.message)}
   const {entries,skipped}=batch
   if(!entries.length) return showError('Enter a five-field job. Blank lines, comments and assignments are skipped.')
+  analyzed=entries.filter(row=>row.job)
+  showWeek()
   if(entries.length===1 && !skipped && !input.value.includes('\n')){
     const row=entries[0]
-    return row.job ? renderJob(row.job) : showError(row.error)
+    if(row.job) return renderJob(row.job)
+    showError(row.error)
+    return offerFix($('#error'),row)
   }
-  const valid=entries.filter(row=>row.job)
   $('#batch').hidden=false
-  $('#counts').textContent=valid.length+' valid · '+(entries.length-valid.length)+' invalid'+(skipped?' · '+skipped+' comments or assignments ignored':'')+' · Select a line to inspect or correct it'
+  $('#counts').textContent=analyzed.length+' valid · '+(entries.length-analyzed.length)+' invalid'+(skipped?' · '+skipped+' comments or assignments ignored':'')+' · Select a line to inspect or correct it'
   const list=$('#entries')
   let active
   for(const row of entries){
@@ -409,6 +643,8 @@ function analyze(){
     add(button,'span',row.job?.command||row.line,'source')
     add(button,'span',row.job?'›':'!')
     button.title=row.line
+    button.dataset.line=row.number
+    offerFix(list,row)
     if(row.job){
       button.setAttribute('aria-pressed','false')
       button.onclick=()=>{
@@ -435,6 +671,8 @@ function showError(message){
 function renderJob(job){
   clearDetails()
   current=job
+  add($('#tip'),'strong','Did you know? ')
+  add($('#tip'),'span',tip(job))
   $('#summary').textContent=current.summary
   current.fields.forEach(({raw,text},i)=>{
     const block=add($('.fields'),'div','','field')
@@ -465,14 +703,14 @@ function renderJob(job){
 function fitEditor(){
   input.rows=Math.min(8,Math.max(2,input.value.split('\n').length))
 }
-function loadExample(i){input.value=samples[i];fitEditor();analyze()}
+function loadExample(i){weekOffset=0;input.value=samples[i];fitEditor();analyze()}
 $('#examples').onchange=e=>{loadExample(e.target.selectedIndex-1);e.target.selectedIndex=0}
-$('#zone').onchange=times
+$('#zone').onchange=()=>{times();showWeek()}
 $('#zone').options[1].textContent='Local · '+Intl.DateTimeFormat().resolvedOptions().timeZone
 $('#analyze').onclick=analyze
 input.oninput=()=>{reset();fitEditor()}
 input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();analyze()}}
-function clearJob(){input.value='';fitEditor();reset()}
+function clearJob(){weekOffset=0;input.value='';fitEditor();reset()}
 $('#clear').onclick=()=>{clearJob();input.focus()}
 window.addEventListener('pagehide',clearJob)
 loadExample(0)
