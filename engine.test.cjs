@@ -1,0 +1,61 @@
+const {test} = require('node:test')
+const assert = require('node:assert/strict')
+const {readFileSync} = require('node:fs')
+const {runInNewContext} = require('node:vm')
+const html = readFileSync(__dirname+'/index.html','utf8')
+const {parse,parseCrontab,nextRuns,inspect} = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0]+';({parse,parseCrontab,nextRuns,inspect})')
+function predictions(line,now='2025-01-03T23:45Z',local=false){
+  return Array.from(nextRuns(parse(line),new Date(now),local),d=>d.toISOString().slice(0,16))
+}
+test('weekday rollover skips the current minute and weekends',()=>{
+  assert.deepEqual(predictions('*/15 * * * mon-fri'),['2025-01-06T00:00','2025-01-06T00:15','2025-01-06T00:30','2025-01-06T00:45','2025-01-06T01:00'])
+})
+test('lists, named months and stepped ranges',()=>{
+  assert.equal(predictions('0,30 8-18/2 * JAN,MAR 7')[2],'2025-01-05T10:00')
+})
+test('date and weekday restrictions use OR',()=>{
+  assert.equal(predictions('0 0 7 * MON')[1],'2025-01-07T00:00')
+  assert.equal(predictions('0 0 */2 * MON')[0],'2025-01-13T00:00')
+})
+test('sparse and impossible dates',()=>{
+  assert.equal(predictions('0 0 29 FEB *')[4],'2044-02-29T00:00')
+  assert.deepEqual(predictions('0 0 31 FEB *'),[])
+})
+test('local time skips nonexistent times and includes both repeated times',()=>{
+  const old=process.env.TZ
+  try{
+    process.env.TZ='America/New_York'
+    assert.equal(predictions('30 2 * * *','2025-03-09T05:00Z',true)[0],'2025-03-10T06:30')
+    assert.deepEqual(predictions('30 1 * * *','2025-11-02T04:00Z',true).slice(0,2),['2025-11-02T05:30','2025-11-02T06:30'])
+  } finally {if(old) process.env.TZ=old;else delete process.env.TZ}
+})
+test('reject invalid fields and multiple jobs',()=>{
+  for(const line of ['','@daily echo','0 * * *','60 * * * *','* 24 * * *','*/0 * * * *','* * * bad *','* * * * 5-1','* * * * 8','* * * * *\n* * * * *']) assert.throws(()=>parse(line))
+})
+test('shell tokens remain literal, including quoted redirects',()=>{
+  const command=parse('0 0 * * *  /bin/echo "hello > world" >>out 2>&1').command
+  const {details}=inspect(command)
+  assert.equal(details[1][1],'"hello > world"')
+  assert.equal(details[2][0],'>> out')
+  assert.equal(details[3][0],'2>&1')
+  assert.equal(inspect('/bin/date +%F').warnings.length,1)
+  assert.equal(inspect('/bin/date +\\%F').warnings.length,0)
+})
+test('mixed crontab preserves line numbers and isolates errors',()=>{
+  const {entries,skipped}=parseCrontab(' # jobs\r\n\r\nPATH = /bin\r\n0 1 * * * echo "a # b"\r\n61 * * * * bad\r\n0 4 * * *')
+  assert.equal(skipped,2)
+  assert.deepEqual(Array.from(entries,r=>r.number),[4,5,6])
+  assert.equal(entries[0].job.command,'echo "a # b"')
+  assert.match(entries[1].error,/Minute/)
+  assert.equal(entries[2].job.summary,'At 04:00')
+})
+test('skip configuration and report unsupported macros',()=>{
+  assert.equal(parseCrontab('# comment\nCRON_TZ=UTC\n').entries.length,0)
+  assert.match(parseCrontab('@daily /opt/job').entries[0].error,/macro/)
+})
+test('batch and line limits are explicit and never silently truncate',()=>{
+  assert.throws(()=>parseCrontab('x'.repeat(65537)),/smaller batches/)
+  const {entries}=parseCrontab('x'.repeat(4097)+'\n0 0 * * * echo ok')
+  assert.match(entries[0].error,/exceeds/)
+  assert.equal(entries[1].job.command,'echo ok')
+})

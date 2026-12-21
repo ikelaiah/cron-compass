@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Cron Compass — Offline cron inspector · v1.0.0</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b0e12;--panel:#12161c;--line:#292f38;--ink:#f2f5fa;--muted:#9eaab9;--mint:#62efbb;--well:#090d11;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--soft:#1c222b}
+.light{color-scheme:light;--bg:#f4f7fa;--panel:white;--line:#d6dee5;--ink:#182533;--muted:#516171;--mint:#007458;--well:#f8fbfd;--soft:#ebf0f5}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,sans-serif}
+main,nav,footer{width:min(1100px,92%);margin:auto}
+header{border-bottom:1px solid var(--line)}
+nav,.row,button,.actions,h2,footer,summary{display:flex;align-items:center;gap:10px}
+nav{height:72px;gap:18px}
+.logo{font:bold 20px var(--mono);letter-spacing:-1px;display:flex;align-items:center;gap:11px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;flex:none}
+.logo svg{width:34px;height:34px;color:var(--mint)}
+.push{margin-left:auto}
+.private{color:var(--mint);font:13px var(--mono);padding-right:22px;border-right:1px solid var(--line)}
+button,select,textarea{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button,select{background:none;border:1px solid transparent;padding:8px;border-radius:7px;font-weight:500;font-size:14px}
+button:hover,select:hover{background:var(--soft)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.hero{display:flex;align-items:center;position:relative;height:176px}
+h1{font:bold clamp(32px,4vw,48px) var(--mono);letter-spacing:-2.6px;margin:0 0 11px}
+h1:after{content:'';display:inline-block;background:var(--mint);width:.48em;height:.88em;vertical-align:-.08em;margin-left:9px}
+p{color:var(--muted);line-height:1.55;margin:0}
+.hero p{font-size:16px}
+canvas{position:absolute;right:0;bottom:0;width:40%;height:100%;z-index:-1}
+section,dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0;color:inherit}
+.editor{overflow:hidden}
+.bar{height:51px;padding:0 18px;color:var(--muted);font:13px var(--mono)}
+.dots{width:10px;height:10px;border-radius:100%;background:#fe706b;box-shadow:17px 0 #efbf5a,34px 0 #54d591;margin-right:40px}
+.bar button,.bar select{font:13px Arial;color:var(--ink)}
+select{border-color:var(--line);background:var(--panel);padding:6px}
+.input{display:flex;background:var(--well);border-block:1px solid var(--line);padding:22px;gap:15px;font:17px/1.6 var(--mono)}
+.input:focus-within{box-shadow:inset 0 0 0 1px var(--mint)}
+.prompt{color:var(--mint);font-weight:bold}
+textarea{resize:vertical;width:100%;min-height:55px;background:none;border:0;outline:none!important;padding:0;caret-color:var(--mint)}
+.actions{padding:13px 18px;color:var(--muted);font-size:13px}
+.primary{background:#62efbb;color:#09261d;padding:11px 19px;font-weight:bold}
+.primary:hover{background:#90ffda}
+kbd{font:12px var(--mono);border:1px solid var(--line);padding:4px 6px;border-radius:5px;background:var(--soft)}
+.grid{display:grid;grid-template-columns:1.85fr 1fr;gap:20px;margin-top:22px}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 22px;gap:28px}
+.tabs button{border-radius:0;color:var(--muted);height:61px;padding:0 3px;border:0;border-bottom:2px solid transparent}
+.tabs [aria-pressed=true]{color:var(--mint);border-color:currentColor}
+.content{padding:25px}
+.eyebrow{font:12px var(--mono);color:var(--mint);text-transform:uppercase;letter-spacing:1px}
+h2{font-size:17px;margin:0}
+h3{overflow-wrap:anywhere;font-size:23px;line-height:1.4;margin:12px 0 24px;letter-spacing:-.5px}
+.fields{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.field{text-align:center;background:color-mix(in srgb,var(--tone) 6%,var(--panel));border:1px solid color-mix(in srgb,var(--tone) 20%,var(--panel));border-radius:9px;padding:15px 4px;overflow-wrap:anywhere;font-size:13px}
+.field strong{display:block;font:600 24px var(--mono);color:var(--tone);margin-bottom:9px}
+.light .field strong{color:var(--ink)}
+.field small{display:block;color:var(--muted);margin-top:7px;font-size:12px}
+.runs h2{height:62px;padding:0 21px;border-bottom:1px solid var(--line)}
+h2 svg{color:var(--mint)}
+.runs select{font:12px var(--mono);max-width:52%}
+#times{padding:10px 22px}
+.time{position:relative;display:flex;align-items:center;gap:12px;font:14px var(--mono);height:46px}
+.time:before{content:'';width:7px;height:7px;border-radius:100%;border:2px solid var(--muted)}
+.time:not(:last-child):after{content:'';position:absolute;top:29px;bottom:-17px;left:5px;border-left:1px solid var(--line)}
+.time:first-child{color:var(--mint)}
+.time:first-child:before{border-color:var(--mint);background:var(--mint);box-shadow:0 0 10px #62efbb55}
+.time b{margin-left:auto}
+.time span{color:var(--muted);font-size:12px}
+footer{font:12px/1.6 var(--mono);color:var(--muted);padding:26px 0}
+footer svg{width:15px}
+[hidden]{display:none!important}
+.detail{overflow-wrap:anywhere;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.6}
+.detail:first-child{padding-top:0}
+.detail:last-child{border:none}
+code{font-family:var(--mono);color:var(--mint)}
+#error{color:#ff948e;padding:15px 22px;overflow-wrap:anywhere}
+.light #error{color:#a00}
+dialog{width:min(520px,92%);padding:26px;line-height:1.7}
+dialog::backdrop{background:#0009}
+@media(max-width:930px){.grid{grid-template-columns:1fr}canvas{opacity:.55}.hero p{max-width:65%}}
+@media(max-width:650px){
+nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
+.private{font-size:11px;padding:0;border:none;gap:4px}.guideText,kbd,.shortcut,canvas,.dots{display:none}
+.hero{height:148px}.hero p{max-width:none;font-size:14px}
+.bar,.actions,.tabs{padding-inline:10px;gap:5px}.bar button{font-size:12px}.bar select{max-width:125px}
+.input{padding:16px 10px;gap:8px;font-size:15px}textarea{min-height:90px}
+.actions{font-size:12px}.primary{margin-left:auto}.primary{padding:10px}
+.tabs{justify-content:space-between}.tabs button{gap:5px;font-size:13px;height:52px}.tabs svg{width:15px}
+.content{padding:18px 12px}.fields{grid-template-columns:1fr;gap:6px}.field{display:grid;grid-template-columns:27% 36% 37%;align-items:center;padding:10px 0}.field strong,.field small{margin:0}.field strong{font-size:17px}h3{font-size:20px;margin-bottom:16px}
+}
+#batch{margin-top:22px;overflow:hidden}
+#counts{padding:14px 18px;font:13px/1.6 var(--mono);color:var(--muted)}
+#entries{max-height:280px;overflow:auto}
+.entry{width:100%;display:grid;grid-template-columns:82px minmax(0,1fr) minmax(0,1fr) 16px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 18px}
+.entry:focus-visible{outline-offset:-3px}
+.entry[aria-pressed=true]{background:color-mix(in srgb,var(--mint) 7%,var(--panel));box-shadow:inset 3px 0 var(--mint)}
+.entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry .source{color:var(--muted);font:13px var(--mono)}
+.entry.invalid{color:#ff948e}
+.light .entry.invalid{color:#a00}
+.invalid code{color:inherit}
+@media(max-width:650px){
+.entry{grid-template-columns:65px minmax(0,1fr) 12px;gap:5px;padding:12px}
+.entry .source{grid-area:2/2}
+.entry code{font-size:12px}
+}
+</style>
+<header><nav>
+<div class="logo"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><path d="M18 1v5M18 30v5M1 18h5M30 18h5M26 10l-5 11-11 5 5-11Z"/><path fill="currentColor" d="m26 10-5 11-6-6Z"/></svg>Cron Compass</div>
+<div class="row private push"><i data-icon="shield"></i>Local only</div>
+<button id="guide" aria-label="Syntax guide"><i data-icon="book"></i><span class="guideText">Syntax guide</span></button>
+<button id="theme" aria-label="Toggle light and dark theme"><i data-icon="sun"></i></button>
+</nav></header>
+<main>
+<div class="hero"><div><h1>Cron inspector</h1><p>Decode schedules, inspect commands, and spot potential issues.</p></div><canvas width="880" height="352" aria-hidden="true"></canvas></div>
+<section class="editor">
+<div class="row bar"><span class="dots"></span><label for="job">crontab</label>
+<select class="push" id="examples" aria-label="Load example"><option value="" disabled selected>Examples</option><option>Weekday sync</option><option>Daily backup</option><option>Monthly report</option><option>Common pitfalls</option><option>Multiple jobs</option></select>
+<button id="clear"><i data-icon="trash"></i>Clear</button></div>
+<div class="input"><span class="prompt">$</span><textarea id="job" rows="2" placeholder="Paste one or more jobs, one per line…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
+<div id="error" role="alert" hidden></div>
+<div class="actions"><i data-icon="terminal"></i>Linux · 5 fields per job<span class="push shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span><button class="primary" id="analyze"><i data-icon="play"></i>Analyze</button></div>
+</section>
+<section id="batch" hidden aria-label="Crontab overview">
+<div id="counts" role="status"></div><div id="entries"></div>
+</section>
+<div class="grid" id="results" hidden>
+<section>
+<div class="tabs"><button data-view="schedule"><i data-icon="calendar"></i>Schedule</button><button data-view="command"><i data-icon="terminal"></i>Command</button><button data-view="checks"><i data-icon="pulse"></i>Diagnostics</button></div>
+<div class="content" id="schedule"><div class="row eyebrow"><i data-icon="check"></i>Valid schedule</div><h3 id="summary" aria-live="polite"></h3><div class="fields"></div><p id="rule"></p></div>
+<div class="content" id="command"></div><div class="content" id="checks"></div>
+</section>
+<section class="runs"><h2><i data-icon="clock"></i>Next 5 runs<select class="push" id="zone" aria-label="Prediction time zone"><option>UTC</option><option value="local">Local time</option></select></h2><div id="times"></div></section>
+</div>
+<footer><i data-icon="lock"></i>Your input stays in this tab. Cron Compass never saves or runs it.</footer>
+</main>
+<dialog><h2>Linux cron syntax<button class="push" aria-label="Close">✕</button></h2>
+<pre><code>30  9  *  *  1-5  /opt/report.sh</code></pre>
+Minute (0–59), hour (0–23), day of month (1–31), month (1–12), weekday (0–7, Sunday is 0 or 7), then an optional command.
+<ul><li><code>*</code> matches every value.</li><li><code>1,3,5</code> lists values and <code>1-5</code> includes both ends.</li><li><code>*/15</code> steps through a field, starting at its minimum.</li><li>Use three-letter names like <code>JAN</code> or <code>MON-FRI</code>.</li></ul>
+<p>Enter one user crontab job per line. Blank lines, full-line comments and variable assignments are skipped. Select a valid row to inspect it or an invalid row to edit it. System username fields, macros and seconds are unsupported. Predictions use the selected clock. Daylight saving behavior varies by cron daemon. Command hints are approximate. Remove secrets before pasting.</p></dialog>
+<script id="engine">
+const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+const days = 'Sun Mon Tue Wed Thu Fri Sat Sun'.split(' ')
+const labels = ['Minute','Hour','Day of month','Month','Day of week']
+const units = ['minute','hour','day','month','weekday']
+const pad = n => String(n).padStart(2,'0')
+
+function field(raw,i){
+  const min = [0,0,1,1,0][i], max = [59,23,31,12,7][i]
+  const names = [null,null,null,months,days][i]
+  const values = new Set()
+  function fail(){throw Error(labels[i]+' must use values from '+min+' to '+max+' with valid lists, ranges or steps.')}
+  function number(s){
+    const n = /^\d+$/.test(s) ? Number(s) : names?.findIndex(v=>v.toLowerCase()===s.toLowerCase())+min
+    if(!(n>=min && n<=max)) fail()
+    return n
+  }
+  for(const item of raw.split(',')){
+    const [base,stride,...extra] = item.split('/')
+    if(extra.length || (stride!==undefined && (!/^\d+$/.test(stride) || !Number.isSafeInteger(+stride) || +stride<1))) fail()
+    let start=min, end=max
+    if(base!=='*'){
+      const parts=base.split('-')
+      if(parts.length>2 || (stride && parts.length===1)) fail()
+      start=number(parts[0])
+      end=number(parts.at(-1))
+      if(end<start) fail()
+    }
+    for(let n=start;n<=end;n+=Number(stride||1)) values.add(n)
+  }
+  const show=n=>names?names[n-min]:n
+  const simple=/^\*\/\d+$/.test(raw)
+  const text=raw==='*' || /^\*\/0*1$/.test(raw)?'Every '+(i===4?'day':units[i]):simple && i<2 && values.size>1 && +raw.slice(2)>1 && (max+1)%Number(raw.slice(2))===0?
+    'Every '+Number(raw.slice(2))+(i?' hours':' minutes'):
+    raw.includes('/')?[...values].map(show).join(', '):raw.replace(/[a-z]+|\d+/gi,s=>show(number(s))).replaceAll('-','–').replaceAll(',',', ')
+  return {raw,values,text}
+}
+function parse(line){
+  const input=line.trim()
+  if(!input || /[\r\n]/.test(input)) throw Error('Enter one Linux user crontab line.')
+  const parts=input.split(/\s+/,5)
+  if(parts.length!==5) throw Error('Expected five fields — minute, hour, day of month, month and weekday.')
+  const fields=parts.map(field)
+  const command=input.replace(/^(?:\S+\s+){4}\S+\s*/,'')
+  const [m,h,d,mo,w]=fields
+  const either= !d.raw.startsWith('*') && !w.raw.startsWith('*')
+  let summary
+  if(m.values.size===1 && h.values.size===1) summary='At '+pad([...h.values][0])+':'+pad([...m.values][0])
+  else if(m.values.size===1 && h.raw==='*') summary='Every hour'+([...m.values][0]?' at minute '+[...m.values][0]:'')
+  else if(m.raw==='*' && h.text.startsWith('Every')) summary='Every minute of '+h.text.toLowerCase()
+  else {
+    summary=m.text.startsWith('Every')?m.text:'At minute '+m.text
+    if(h.raw!=='*') summary+=' during '+(h.text.startsWith('Every')?h.text.toLowerCase():'hour '+h.text)
+  }
+  if(d.raw!=='*') summary+=d.text==='Every day'?' every day':' on day '+d.text
+  if(w.raw!=='*') summary+=(either?' or ':d.raw==='*'?' on ':' and ')+(w.text==='Mon–Fri'?'weekdays':w.text)
+  if(mo.raw!=='*' && mo.text!=='Every month') summary+=' in '+mo.text
+  return {fields,command,either,summary}
+}
+
+function parseCrontab(source){
+  if(source.length>65536) throw Error('Analyze up to 65,536 characters at a time. Split this crontab into smaller batches.')
+  const entries=[]
+  let skipped=0
+  for(const [index,line] of source.split(/\r\n?|\n/).entries()){
+    if(/^\s*(?:$|#|[a-zA-Z_]\w*\s*=)/.test(line)){
+      if(line.trim()) skipped++
+      continue
+    }
+    const row={number:index+1,line}
+    try{
+      if(line.length>4096) throw Error('Line exceeds 4,096 characters.')
+      if(line.trimStart().startsWith('@')) throw Error('Use five fields instead of a macro.')
+      row.job=parse(line)
+    } catch(e){
+      row.error=e.message
+    }
+    entries.push(row)
+  }
+  return {entries,skipped}
+}
+
+// Scan calendar days first so sparse expressions such as Feb 29 stay cheap.
+function nextRuns(job,now,local=false){
+  const [m,h,d,mo,w]=job.fields.map(f=>f.values)
+  const get=(date,key)=>date['get'+(local?'':'UTC')+key]()
+  const cursor=new Date(now)
+  cursor[local?'setHours':'setUTCHours'](0,0,0,0)
+  const runs=[]
+  for(let i=0;i<366*40 && runs.length<5;i++){
+    const start=+cursor, day=get(cursor,'Day')
+    const dom=d.has(get(cursor,'Date')), dow=w.has(day)||(day===0 && w.has(7))
+    const match=mo.has(get(cursor,'Month')+1) && (job.either?dom||dow:dom&&dow)
+    if(local) cursor.setHours(24,0,0,0)
+    else cursor.setUTCDate(cursor.getUTCDate()+1)
+    if(!match) continue
+    for(let t=start;t<+cursor && runs.length<5;t+=60000){
+      const date=new Date(t)
+      if(t>+now && h.has(get(date,'Hours')) && m.has(get(date,'Minutes'))) runs.push(date)
+    }
+  }
+  return runs
+}
+
+function inspect(command){
+  const details=[],warnings=[]
+  const warn=(a,b)=>warnings.push([a,b])
+  let body=command
+  for(let i=0;i<body.length;i++){
+    if(body[i]==='\\') i++
+    else if(body[i]==='%'){
+      warn('Unescaped %','Cron ends the command here, even inside quotes. Escape literal percent signs with a backslash.')
+      details.push(['Standard input',body.slice(i+1)])
+      body=body.slice(0,i)
+      break
+    }
+  }
+  const tokens=[]
+  let word='',quote=''
+  function flush(){if(word) tokens.push(word);word=''}
+  for(let i=0;i<body.length;i++){
+    const c=body[i]
+    if(c==='\\' && quote!=="'"){word+=body.slice(i,i+2);i++;continue}
+    if(quote){word+=c;if(c===quote) quote='';continue}
+    if(c==='"'||c==="'"){word+=c;quote=c;continue}
+    if(/\s/.test(c)){flush();continue}
+    if('><&|;'.includes(c)){
+      const op=body.slice(i).match(/^(?:>&[12]|>>|&&|\|\||.)/)[0]
+      const fd='<>'.includes(c)&&/^[012]$/.test(word)?word:''
+      if(fd) word=''
+      flush();tokens.push(fd+op);i+=op.length-1
+    } else word+=c
+  }
+  flush()
+  if(quote) warn('Unclosed quote','Check the command for a missing closing quote.')
+  let executable=true
+  for(let i=0;i<tokens.length;i++){
+    const t=tokens[i]
+    if(/^[012]?>&[12]$/.test(t)){
+      details.push([t,'Send '+(t.startsWith('2')?'stderr':'stdout')+' to the current '+(t.endsWith('1')?'stdout':'stderr')+' destination.'])
+    }else if(/^[012]?(?:>>?|<)$/.test(t)){
+      const target=tokens[++i]
+      if(!target) warn('Missing destination','Check the redirection after '+t)
+      details.push([t+' '+(target||''),t.endsWith('<')?'Read standard input from this file.':(t.endsWith('>>')?'Append ':'Overwrite with ')+(t.startsWith('2')?'stderr':'stdout')+'.'])
+      if(target==='/dev/null') warn('Discarded output','Check where errors go before relying on this job for alerts.')
+    }else if(['|','||','&&',';','&'].includes(t)){
+      details.push([t,{'|':'Pipe output to the next command.','||':'Continue on failure.','&&':'Continue on success.',';':'Run sequentially.','&':'Run in the background.'}[t]])
+      executable=true
+    }else if(executable && /^[A-Za-z_]\w*=/.test(t)) details.push(['Environment',t])
+    else if(executable){
+      details.push(['Command',t])
+      if(!/^['"]?\//.test(t)) warn('Check command lookup','Cron may use a limited PATH and a different working directory. Check '+t+' under the job owner’s account.')
+      executable=false
+    }else details.push(['Argument',t])
+  }
+  return {details,warnings}
+}
+</script>
+<script>
+const $=s=>document.querySelector(s)
+const paths={
+ shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M8 12l3 3 5-6',
+ book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+ sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ trash:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7',
+ terminal:'M4 5l7 7-7 7m9 0h8',play:'M6 4l13 8-13 8Z',
+ calendar:'M3 5h18v16H3ZM3 10h18M8 3v4m8-4v4',
+ pulse:'M2 12h5l3-9 4 18 3-9h5',
+ check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+ lock:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3'
+}
+for(const i of document.querySelectorAll('i')) i.outerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i.dataset.icon]+'"/></svg>'
+
+// A small deterministic pixel landscape, drawn locally.
+function landscape(){
+  const ctx=$('canvas').getContext('2d')
+  ctx.clearRect(0,0,880,352)
+  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--mint')
+  let seed=81
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647
+  for(let x=0;x<220;x++) for(let y=0;y<88;y++){
+    const fade=Math.min(1,x/70,(220-x)/28,(88-y)/20)
+    const peak= Math.min(83+9*Math.sin(x/13),32+Math.abs(x-134)*.78,46+Math.abs(x-180)*.63,51+Math.abs(x-81)*.7)
+    const ridge=peak+2*Math.sin(x*.45)+Math.sin(x*1.9)
+    const moon=Math.hypot(x-167,y-25)<11 && Math.hypot(x-171,y-21)>10
+    const star=rand()<.006 || [[98,23],[54,42],[196,31],[142,14]].some(([a,b])=>Math.abs(x-a)+Math.abs(y-b)<=1)
+    const snow=y>=ridge && y<ridge+1.3
+    const rock=y>ridge && rand()<.55*Math.exp((ridge-y)/15)*(1+Math.sin((x+y)*.6))
+    if(moon||snow||rock||star){
+      ctx.globalAlpha=fade*(moon?.96:snow?.9:rock?.54:.72)
+      ctx.fillRect(x*4,y*4,4,4)
+    }
+  }
+}
+landscape()
+$('#theme').onclick=()=>{document.body.classList.toggle('light');landscape()}
+$('#guide').onclick=()=>$('dialog').showModal()
+$('dialog button').onclick=()=>$('dialog').close()
+const samples=['*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log/sync.log 2>&1','0 2 * * * /opt/backup.sh','30 8 1 * * /usr/bin/node /app/report.js','* * * * * ./cleanup.sh > /dev/null 2>&1']
+samples.push('*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log/sync.log 2>&1\n0 2 * * * /opt/backup.sh\n30 8 1 * * /usr/bin/node /app/report.js')
+const input=$('#job')
+let current
+function add(parent,tag,text,cls=''){
+  const child=document.createElement(tag)
+  child.className=cls
+  child.textContent=text
+  parent.append(child)
+  return child
+}
+function times(){
+  if(!current) return
+  const local=$('#zone').value==='local'
+  const format=new Intl.DateTimeFormat('en-US',{timeZone:local?undefined:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'})
+  const box=$('#times')
+  box.replaceChildren()
+  const now=new Date()
+  for(const run of nextRuns(current,now,local)){
+    const f=Object.fromEntries(format.formatToParts(run).map(p=>[p.type,p.value]))
+    const row=add(box,'div','', 'time')
+    row.title=format.format(run)
+    add(row,'span',f.weekday)
+    add(row,'div',f.month+' '+f.day+(f.year!= (local?now.getFullYear():now.getUTCFullYear())?' '+f.year:''))
+    add(row,'b',f.hour+':'+f.minute)
+  }
+  if(!box.childElementCount) add(box,'p','No matching dates in the next 40 years. Check the day and month combination.')
+}
+function view(name){
+  for(const b of document.querySelectorAll('[data-view]')){
+    const active=b.dataset.view===name
+    b.setAttribute('aria-pressed',active)
+    $('#'+b.dataset.view).hidden=!active
+  }
+}
+for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>view(b.dataset.view)
+function reset(){
+  $('#batch').hidden=true
+  $('#entries').replaceChildren()
+  $('#counts').textContent=''
+  clearDetails()
+}
+function clearDetails(){
+  current=null
+  $('#results').hidden=$('#error').hidden=true
+  for(const s of ['#summary','.fields','#rule','#command','#checks','#times','#error']) $(s).replaceChildren()
+}
+function analyze(){
+  reset()
+  let batch
+  try{batch=parseCrontab(input.value)}
+  catch(e){return showError(e.message)}
+  const {entries,skipped}=batch
+  if(!entries.length) return showError('Enter a five-field job. Blank lines, comments and assignments are skipped.')
+  if(entries.length===1 && !skipped && !input.value.includes('\n')){
+    const row=entries[0]
+    return row.job ? renderJob(row.job) : showError(row.error)
+  }
+  const valid=entries.filter(row=>row.job)
+  $('#batch').hidden=false
+  $('#counts').textContent=valid.length+' valid · '+(entries.length-valid.length)+' invalid'+(skipped?' · '+skipped+' comments or assignments ignored':'')+' · Select a line to inspect or correct it'
+  const list=$('#entries')
+  let active
+  for(const row of entries){
+    const button=add(list,'button','',row.job?'entry':'entry invalid')
+    add(button,'code','L'+row.number)
+    add(button,'span',row.error||row.job.summary)
+    add(button,'span',row.job?.command||row.line,'source')
+    add(button,'span',row.job?'›':'!')
+    button.title=row.line
+    if(row.job){
+      button.setAttribute('aria-pressed','false')
+      button.onclick=()=>{
+        active?.setAttribute('aria-pressed','false')
+        active=button
+        button.setAttribute('aria-pressed','true')
+        renderJob(row.job)
+      }
+      if(!active) button.click()
+    }else{
+      button.onclick=()=>{
+        const start=input.value.split('\n').slice(0,row.number-1).join('\n').length+(row.number>1?1:0)
+        input.focus()
+        input.setSelectionRange(start,start+row.line.length)
+      }
+    }
+  }
+  list.scrollTop=0
+}
+function showError(message){
+  $('#error').textContent=message
+  $('#error').hidden=false
+}
+function renderJob(job){
+  clearDetails()
+  current=job
+  $('#summary').textContent=current.summary
+  current.fields.forEach(({raw,text},i)=>{
+    const block=add($('.fields'),'div','','field')
+    block.style.setProperty('--tone',['#63efbb','#83bcff','#be9aff','#ffcb79','#ff96b9'][i])
+    add(block,'strong',raw)
+    add(block,'div',labels[i])
+    add(block,'small',text)
+  })
+  if(current.either) $('#rule').textContent='Either day field can trigger a run.'
+  const {details,warnings}=inspect(current.command)
+  if(current.fields[0].values.size>1) warnings.push(['Possible overlap','Compare the job duration with the gap between runs. Cron can start another copy while the previous one is still running.'])
+  function rows(parent,items){
+    for(const [title,description] of items){
+      const row=add(parent,'div','','detail')
+      add(row,'code',title)
+      add(row,'p',description)
+    }
+  }
+  rows($('#command'),details)
+  add($('#command'),'p',current.command?'Static interpretation only. Complex shell syntax may be misread.':'Add a command after the five fields to inspect it.')
+  times()
+  if(!$('.time')) warnings.unshift(['No upcoming runs','Review the month and date fields.'])
+  rows($('#checks'),warnings)
+  add($('#checks'),'p','Check the server time zone, file permissions and job logs to verify actual execution.')
+  view('schedule')
+  $('#results').hidden=false
+}
+function fitEditor(){
+  input.rows=Math.min(8,Math.max(2,input.value.split('\n').length))
+}
+function loadExample(i){input.value=samples[i];fitEditor();analyze()}
+$('#examples').onchange=e=>{loadExample(e.target.selectedIndex-1);e.target.selectedIndex=0}
+$('#zone').onchange=times
+$('#zone').options[1].textContent='Local · '+Intl.DateTimeFormat().resolvedOptions().timeZone
+$('#analyze').onclick=analyze
+input.oninput=()=>{reset();fitEditor()}
+input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();analyze()}}
+function clearJob(){input.value='';fitEditor();reset()}
+$('#clear').onclick=()=>{clearJob();input.focus()}
+window.addEventListener('pagehide',clearJob)
+loadExample(0)
+setInterval(times,15000)
+</script>
+</html>
