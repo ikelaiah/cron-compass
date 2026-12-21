@@ -65,7 +65,7 @@ Select **Examples → Friday collision**. The first two jobs run every 15 minute
 | **Weekly heatmap** | Starts per hour across all valid lines in the selected Monday–Sunday week. Brighter green means more starts. Amber marks a minute with multiple jobs. |
 | **Next 5 runs** | Upcoming matching minutes in UTC or your browser’s local time. |
 
-Use the sun icon to switch themes. **Clear** removes all pasted entries and results.
+Select the sun for light mode or the moon for dark mode. Reloading returns to dark mode without saving a preference. **Clear** removes all pasted entries and results.
 
 ## 📅 Supported syntax
 
