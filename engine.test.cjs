@@ -180,3 +180,27 @@ test('Quartz weekday tokens surface a provisional format with the command path',
     assert.equal(info.name,token+' /opt/work')
   }
 })
+
+test('unsupported Quartz placeholders never receive a five-field repair',()=>{
+  for(const expr of ['0 30 9 ? * MON-FRI /opt/run','0 30 9 * * ? /opt/run','0 30 9 * * MON#2 /opt/run']){
+    const row=parseCrontab(expr).entries[0]
+    assert.match(row.error,/Quartz/)
+    assert.equal(row.fix,undefined)
+  }
+  assert.equal(parseCrontab('0 9 * * 1 /bin/echo ?').entries[0].job.command,'/bin/echo ?')
+})
+test('repair impact separates unrelated pairs and partner times',()=>{
+  const {entries}=parseCrontab('0 9 * * FRI /a\n0 9 * * FRI /b\n0 10 * * FRI /c\n0 11 * * FRI /d\n0 10,11 * * FRI /e')
+  const [change]=repairChanges(weekly(entries.slice(0,4),monday),weekly(entries,monday),5)
+  assert.match(change,/1 → 3 shared minutes/)
+  assert.match(change,/L5 overlaps L3 at 10:00 · L5 overlaps L4 at 11:00/)
+  assert.doesNotMatch(change,/L[12]\b/)
+})
+test('identical and intersecting patterns count every line, even across page boundaries',()=>{
+  const {entries}=parseCrontab('*/15 * * * * /job\n'.repeat(125)+'15 0 * * * /extra')
+  const [day]=weekly(entries,monday)
+  assert.equal(day.hours[0].starts,501)
+  assert.equal(day.hours[0].collisions,4)
+  assert.equal(day.counts[15],126)
+  assert.equal(day.involved.size,126)
+})

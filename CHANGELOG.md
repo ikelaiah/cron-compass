@@ -1,5 +1,17 @@
 # 📦 Release notes
 
+## 🧭 v1.1.0
+
+Download **index.html** from the release assets and open it in a modern browser. Cron Compass runs offline, keeps input in tab memory and never runs your commands.
+
+- Check likely format mistakes, impossible dates and ignored time zones before using predictions. Partial results identify excluded lines. Unsupported Quartz placeholders no longer trigger a guessed repair.
+- Review shared minutes, peak simultaneous jobs, collision partners and log destinations before applying a fix. Undo changes or restore your draft after exploring examples.
+- Follow line numbers from the heatmap to the editor, move through hours with arrow keys and use Inspect to compare jobs. Collision diamonds remain visible in high contrast.
+- See the full local time zone and UTC offsets when a clock change repeats an hour.
+- Analyze large batches with repeated schedule patterns grouped internally. The overview displays 100 more jobs at a time while calculations include the full batch.
+
+Cron Compass supports five-field Linux user crontabs. Predictions are static estimates. Verify the server clock, cron implementation and logs before changing production schedules.
+
 ## 🧭 v1.0.0
 
 The first release of Cron Compass brings a Linux user crontab inspector to a single offline HTML file.

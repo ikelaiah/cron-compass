@@ -6,7 +6,7 @@
 
 One HTML file · Works offline · No dependencies · No telemetry
 
-[🚀 Quick start](#-quick-start) · [🔎 Example](#-example) · [🔒 Privacy](#-privacy) · [📦 v1.0.0 notes](CHANGELOG.md)
+[🚀 Quick start](#-quick-start) · [🔎 Example](#-example) · [🔒 Privacy](#-privacy) · [📦 v1.1.0 notes](CHANGELOG.md)
 
 </div>
 
@@ -14,7 +14,7 @@ One HTML file · Works offline · No dependencies · No telemetry
 
 ## 🚀 Quick start
 
-1. Download [index.html](index.html) using GitHub’s **Download raw file** button.
+1. Download [index.html from the latest release](https://github.com/ikelaiah/cron-compass/releases/latest/download/index.html) or use **Download raw file** on [the source](index.html).
 2. Open the saved file in a modern browser. You can disconnect from the internet.
 3. Paste one or more Linux user crontab entries and select **Analyze** or press **Ctrl + Enter** / **⌘ + Enter**.
 4. Select a job to inspect it. Select an error to edit the offending field when it can be identified.
@@ -62,8 +62,8 @@ Select **Examples → Friday collision**. The first two jobs run every 15 minute
 | **Schedule** | The meaning of each field and a contextual **Did you know?** tip. |
 | **Command** | Common arguments, pipes and redirections in the order they appear. |
 | **Diagnostics** | Hints about command lookup, unescaped `%`, discarded output and possible overlapping runs. |
-| **Weekly heatmap** | Starts per hour across all valid lines in the selected Monday–Sunday week. Brighter green means more starts. Amber marks a minute with multiple jobs. |
-| **Next 5 runs** | Upcoming matching minutes in UTC or your browser’s local time. |
+| **Weekly heatmap** | Starts per hour across all valid lines in the selected Monday–Sunday week. Brighter green means more starts. Amber diamonds mark hours containing simultaneous starts. |
+| **Next 5 runs** | Upcoming matching minutes in UTC or local time, with the local zone and UTC offsets shown. |
 
 Select the sun for light mode or the moon for dark mode. Reloading returns to dark mode without saving a preference. **Clear** removes the visible input and results. After Clear, loading an example or applying a fix, use **Undo** or press **Ctrl + Z** / **⌘ + Z** in the editor to restore the previous input. This one-step backup lives only in tab memory until you edit again or leave the page.
 
@@ -87,7 +87,7 @@ Use wildcards, lists, ranges, steps and three-letter names such as `JAN` and `MO
 
 - Paste one entry per line. Blank lines, full-line comments and variable assignments are skipped. When the input contains `CRON_TZ`, a notice lists ignored values and the clock used for predictions. Set the prediction clock yourself.
 - Use five-field user schedules. Anything after field five is treated as command text. Remove system username fields and convert seconds-based schedules or macros first. Cron Compass flags likely seconds fields and usernames and shows its interpretation. A format warning marks that job’s predictions and the combined weekly analysis as **provisional**. The job stays in the analysis under the five-field interpretation. Invalid entries are excluded. Partial weekly findings show how many jobs were checked and link back to excluded lines. These are best-effort hints. It cannot reliably distinguish a username from a command with the same name.
-- The editor accepts batches up to 65,536 characters and jobs up to 4,096 characters per line.
+- The editor accepts batches up to 65,536 characters and jobs up to 4,096 characters per line. All jobs are analyzed together. Use **Show more jobs** to display the next 100 rows.
 - Impossible dates such as February 31 are flagged separately from syntax errors. A leading zero seconds field can be removed only if the remaining fields use compatible syntax. Five-field cron cannot represent nonzero seconds. Check Quartz weekday rules separately. Predictions look ahead 40 years. Daylight saving behavior varies by cron daemon. Check server logs for actual execution.
 - Command explanations are approximate, especially for nested shell syntax. The overlap hint concerns repeated runs of one job. Collision detection compares exact start minutes across jobs in the displayed week. It cannot measure how long commands run.
 - Shared output warnings compare literal paths in common shell redirects across valid jobs, even when the schedules differ. Variables, symlinks and writes inside scripts are outside the check.
@@ -120,4 +120,5 @@ Optional browser checks with Playwright and Chromium installed (set `CHROMIUM_PA
 ```sh
 node checks/inspection.cjs
 node checks/theme.cjs
+node checks/release.cjs
 ```

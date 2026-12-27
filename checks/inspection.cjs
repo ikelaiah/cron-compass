@@ -53,7 +53,7 @@ async function inspect(browser,width){
   await page.click('.fix summary')
   const impact=page.locator('.impact')
   await impact.getByText(/Mon–Thu .*0 → 96/).waitFor()
-  assert.match(await impact.innerText(),/Fri .*96 → 96 shared minutes.*2 → 3 peak simultaneous jobs.*L1, L2, L3/)
+  assert.match(await impact.innerText(),/Fri .*96 → 96 shared minutes.*2 → 3 peak simultaneous jobs.*L3 overlaps L1, L2 at 00:00/)
   assert.match(await impact.innerText(),/sync.log.*L1, L2, L3/)
   const week=await text('#week')
   await page.click('#next')
