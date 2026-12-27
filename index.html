@@ -50,7 +50,7 @@ kbd{font:12px var(--mono);border:1px solid var(--line);padding:4px 6px;border-ra
 .content{padding:25px}
 .eyebrow{font:12px var(--mono);color:var(--mint);text-transform:uppercase;letter-spacing:1px}
 h2{font-size:17px;margin:0}
-h3{overflow-wrap:anywhere;font-size:23px;line-height:1.4;margin:12px 0 24px;letter-spacing:-.5px}
+#summary{overflow-wrap:anywhere;font-size:23px;line-height:1.4;margin:12px 0 24px;letter-spacing:-.5px}
 .fields{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
 .field{text-align:center;background:color-mix(in srgb,var(--tone) 6%,var(--panel));border:1px solid color-mix(in srgb,var(--tone) 20%,var(--panel));border-radius:9px;padding:15px 4px;overflow-wrap:anywhere;font-size:13px}
 .field strong{display:block;font:600 24px var(--mono);color:var(--tone);margin-bottom:9px}
@@ -87,7 +87,7 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 .input{padding:16px 10px;gap:8px;font-size:15px}textarea{min-height:90px}
 .actions{font-size:12px}.primary{margin-left:auto}.primary{padding:10px}
 .tabs{justify-content:space-between}.tabs button{gap:5px;font-size:13px;height:52px}.tabs svg{width:15px}
-.content{padding:18px 12px}.fields{grid-template-columns:1fr;gap:6px}.field{display:grid;grid-template-columns:27% 36% 37%;align-items:center;padding:10px 0}.field strong,.field small{margin:0}.field strong{font-size:17px}h3{font-size:20px;margin-bottom:16px}
+.content{padding:18px 12px}.fields{grid-template-columns:1fr;gap:6px}.field{display:grid;grid-template-columns:27% 36% 37%;align-items:center;padding:10px 0}.field strong,.field small{margin:0}.field strong{font-size:17px}#summary{font-size:20px;margin-bottom:16px}
 }
 #batch{margin-top:22px;overflow:hidden}
 #counts{padding:14px 18px;font:13px/1.6 var(--mono);color:var(--muted)}
@@ -115,7 +115,7 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 #insights .row{flex-wrap:wrap}
 #week{font:13px var(--mono);color:var(--muted)}
 #map{display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:4px;font:12px var(--mono);color:var(--muted);align-items:center;margin:18px 0}
-.cell{height:23px;border-radius:4px;background:var(--soft);padding:0}
+.cell{height:32px;border-radius:4px;background:var(--soft);padding:0}
 .cell.active{background:color-mix(in srgb,var(--mint) var(--level),var(--soft))}
 .cell.overlap{background:#edb45e}
 .cell:hover,.cell[aria-pressed=true]{outline:2px solid var(--ink)}
@@ -127,11 +127,49 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 .light #findings strong{color:#914600}
 #insights p{font-size:14px}
 @media(max-width:650px){
-#map{gap:2px;grid-template-columns:28px repeat(24,minmax(0,1fr));font-size:10px}
+.tabs svg{display:none}
+.actions{flex-wrap:wrap}
+.actions:has(#undo:not([hidden]))>svg{display:none}
 #insights{padding:12px}
 #week{width:100%;order:3}
-#map .cell{height:28px}
+#map .cell{height:44px}
 .entry.invalid{grid-template-columns:40px minmax(0,1fr) 10px}
+}
+.scrollMap{overflow-x:auto;scroll-padding-left:48px;padding-inline:4px}
+#map{min-width:905px;white-space:nowrap}
+#map span:nth-child(25n+1){position:sticky;left:-4px;z-index:1;background:var(--panel);line-height:44px}
+.cell:focus-visible{outline:3px solid var(--ink);outline-offset:0}
+.skip{position:absolute;clip-path:inset(100%)}
+.skip:focus{position:static;clip-path:none}
+a,#undo,#identity{color:var(--mint)}
+#identity,#clockNote,#risks:not(:empty){padding:12px 18px;font:14px/1.5 var(--mono);overflow-wrap:anywhere}
+#clockNote{margin-top:14px;background:var(--panel);border-radius:10px}
+#risks:not(:empty){padding-top:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+:root{--warning:#ffcb79}
+.light{--warning:#914600}
+#clockNote,#risks a,#warningCount,.entry small,#verdict.warning{color:var(--warning)}
+.entry small{display:block;font:12px/1.5 Arial,sans-serif}
+.entry[aria-pressed=true] .source{white-space:normal;overflow-wrap:anywhere}
+.grid>section{min-width:0}
+#summary{display:block;text-wrap:balance}
+.hero p,#tip{text-wrap:pretty}
+@media(max-width:650px){
+ #map{min-width:1190px}
+ .tabs button{padding:0;font-size:12px;gap:3px}
+ .entry{grid-template-columns:70px minmax(0,1fr) 12px}
+ .bar select{min-width:0}
+ .entry span:first-of-type{white-space:normal;overflow-wrap:anywhere}
+ .scrollHint{display:inline}
+}
+@media(min-width:651px){
+ .scrollHint{display:none}
+}
+@media(max-width:360px){
+ .logo{font-size:14px;white-space:nowrap}
+ nav button{padding-inline:4px}
+ .private{white-space:nowrap}
+ .actions{gap:2px;font-size:11px}
+ .actions button{padding-inline:5px}
 }
 </style>
 <header><nav>
@@ -141,22 +179,24 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 <button id="theme" type="button" aria-label="Switch to light mode" title="Switch to light mode"><i data-icon="sun"></i></button>
 </nav></header>
 <main>
-<div class="hero"><div><h1>Cron inspector</h1><p>Decode schedules, inspect commands, and spot potential issues.</p></div><canvas width="880" height="352" aria-hidden="true"></canvas></div>
+<div class="hero"><div><h1>Cron inspector</h1><p>Check schedules, commands and collisions.</p></div><canvas width="880" height="352" aria-hidden="true"></canvas></div>
 <section class="editor">
 <div class="row bar"><span class="dots"></span><label for="job">crontab</label>
 <select class="push" id="examples" aria-label="Load example"><option value="" disabled selected>Examples</option><option>Weekday sync</option><option>Daily backup</option><option>Monthly report</option><option>Common pitfalls</option><option>Multiple jobs</option><option>Friday collision</option></select>
 <button id="clear"><i data-icon="trash"></i>Clear</button></div>
 <div class="input"><span class="prompt">$</span><textarea id="job" rows="2" placeholder="Paste one or more jobs, one per line…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
 <div id="error" role="alert" hidden></div>
-<div class="actions"><i data-icon="terminal"></i>Linux · 5 fields per job<span class="push shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span><button class="primary" id="analyze"><i data-icon="play"></i>Analyze</button></div>
+<div class="actions"><button id="undo" hidden>Undo</button><i data-icon="terminal"></i>Linux · 5 fields per job<span class="push shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span><button class="primary" id="analyze"><i data-icon="play"></i>Analyze</button></div>
 </section>
+<div id="clockNote" role="status" hidden></div>
 <section id="batch" hidden aria-label="Crontab overview">
-<div id="counts" role="status"></div><div id="entries"></div>
+<div id="counts" role="status"></div><div id="risks"></div><div id="entries"></div>
 </section>
 <div class="grid" id="results" hidden>
 <section>
-<div class="tabs"><button data-view="schedule"><i data-icon="calendar"></i>Schedule</button><button data-view="command"><i data-icon="terminal"></i>Command</button><button data-view="checks"><i data-icon="pulse"></i>Diagnostics</button></div>
-<div class="content" id="schedule"><div class="row eyebrow"><i data-icon="check"></i>Valid schedule</div><h3 id="summary" aria-live="polite"></h3><div class="fields"></div><p id="rule"></p><p id="tip"></p></div>
+<div id="identity" hidden></div>
+<div class="tabs"><button data-view="schedule"><i data-icon="calendar"></i>Schedule</button><button data-view="command"><i data-icon="terminal"></i>Command</button><button data-view="checks"><i data-icon="pulse"></i>Diagnostics<span id="warningCount" hidden></span></button></div>
+<div class="content" id="schedule"><div class="row eyebrow" id="verdict"></div><h2 id="summary" aria-live="polite"></h2><div class="fields"></div><p id="rule"></p><p id="tip"></p></div>
 <div class="content" id="command"></div><div class="content" id="checks"></div>
 </section>
 <section class="runs"><h2><i data-icon="clock"></i>Next 5 runs<select class="push" id="zone" aria-label="Prediction time zone"><option>UTC</option><option value="local">Local time</option></select></h2><div id="times"></div></section>
@@ -164,8 +204,9 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 <section id="insights" hidden>
 <div class="row"><h2>Weekly heatmap</h2><span id="week" class="push"></span>
 <button id="previous" aria-label="Previous week">←</button><button id="today">This week</button><button id="next" aria-label="Next week">→</button></div>
-<p>All valid jobs · Brighter green means more starts. Amber marks simultaneous starts. Select an active hour for details.</p>
-<div id="map"></div><div id="slot" aria-live="polite"></div><div id="findings"></div>
+<p>All valid jobs · Brighter green means more starts. Amber marks simultaneous starts. <span class="scrollHint">Swipe for later hours. </span>Select an active hour for details. Use arrow keys to move between active hours.</p>
+<a class="skip" href="#findings">Skip to findings</a>
+<div class="scrollMap" tabindex="-1"><div id="map" role="group" aria-label="Hourly starts"></div></div><div id="slot" aria-live="polite"></div><div id="findings" tabindex="-1"></div>
 </section>
 <footer><i data-icon="lock"></i>Your input stays in this tab. Cron Compass never saves or runs it.</footer>
 </main>
@@ -241,9 +282,12 @@ function parse(line){
 function parseCrontab(source){
   if(source.length>65536) throw Error('Analyze up to 65,536 characters at a time. Split this crontab into smaller batches.')
   const entries=[]
+  const zones=new Set()
   let skipped=0
   for(const [index,line] of source.split(/\r\n?|\n/).entries()){
     if(/^\s*(?:$|#|[a-zA-Z_]\w*\s*=)/.test(line)){
+      const zone=line.match(/^\s*CRON_TZ\s*=\s*(.*)$/)
+      if(zone) zones.add(zone[1].trim()||'(empty)')
       if(line.trim()) skipped++
       continue
     }
@@ -258,7 +302,7 @@ function parseCrontab(source){
     }
     entries.push(row)
   }
-  return {entries,skipped}
+  return {entries,skipped,zones}
 }
 
 function matchesDate(job,month,date,weekday){
@@ -350,10 +394,33 @@ function correction(line){
   try{return {preview,summary:parse(preview).summary}}catch{}
 }
 
+// February can have 29 days. Restricted weekday alternatives can still match.
+function dateIssue(job){
+  const [,,day,month]=job.fields
+  const lengths=[0,31,29,31,30,31,30,31,31,30,31,30,31]
+  if(job.either || [...month.values].some(m=>Math.min(...day.values)<=lengths[m])) return ''
+  if(month.values.size===1){
+    const m=[...month.values][0]
+    return 'No matching date. '+months[m-1]+' has at most '+lengths[m]+' days.'
+  }
+  return 'No matching date. Check the day of month and month fields.'
+}
+
+function diagnostics(job){
+  const {details,warnings}=inspect(job.command)
+  const issue=dateIssue(job)
+  if(issue) warnings.unshift(['No matching date','Choose a day that exists in the selected month.'])
+  else if(job.fields[0].values.size>1) warnings.push(['Possible overlap','Compare the job duration with the gap between runs. Cron can start another copy while the previous one is still running.'])
+  const command=details.find(([kind])=>kind==='Command')?.[1]||''
+  const script=details.find(([kind,arg])=>kind==='Argument' && !arg.startsWith('-'))?.[1]
+  const name=/^(python[.0-9]*|node|bash|sh|ruby|perl)$/.test(command.split('/').pop()) && script ? script : command
+  return {details,warnings,issue,name:name.split('/').pop()||'Schedule'}
+}
+
 function tip(job){
   const [m,,,,w]=job.fields
   if(job.either) return 'When both day fields are restricted, either can trigger the job. A match in both still starts it only once.'
-  if(w.raw!=='*') return 'Both 0 and 7 mean Sunday. Ranges include both endpoints, so 1–5 and 5–7 share Friday.'
+  if(w.raw!=='*') return '0 and 7 mean Sunday. Both ranges 1–5 and 5–7 include Friday.'
   if(job.command.includes('2>&1')) return 'Redirects are read left to right. Put 2>&1 after the log redirect to send errors to that log too.'
   if(m.raw.includes('/')) return 'Minute steps restart at the top of each hour. For example, */40 matches :00 and :40, then :00 again.'
   if(job.command.includes('%')) return 'Cron treats an unescaped % as the start of standard input, even inside quotes.'
@@ -493,7 +560,8 @@ const samples=['*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log
 samples.push('*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log/sync.log 2>&1\n0 2 * * * /opt/backup.sh\n30 8 1 * * /usr/bin/node /app/report.js')
 samples.push(['1-5','5-7','10-1'].map((range,i)=>'*/15 * * * '+range+' /usr/bin/python3 /opt/scripts/sync'+(i+1)+'.py >> /var/log/sync.log 2>&1').join('\n'))
 const input=$('#job')
-let current
+let current,previousInput
+let zones=new Set()
 function add(parent,tag,text,cls=''){
   const child=document.createElement(tag)
   child.className=cls
@@ -529,6 +597,12 @@ for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>view(b.da
 let analyzed=[],weekOffset=0
 const lineNames=lines=>Array.from(lines,n=>'L'+n).join(', ')
 function showWeek(){
+  const note=$('#clockNote')
+  note.hidden=!zones.size
+  const clock=$('#zone').selectedOptions[0].textContent
+  note.textContent=zones.size?'Ignored CRON_TZ: '+[...zones].join(', ')+'. Predictions and heatmap use '+clock+'. Check the server time zone.':''
+  const risks=$('#risks')
+  risks.replaceChildren()
   if(!analyzed.length) return
   const local=$('#zone').value==='local'
   const week=weekly(analyzed,new Date(),local,weekOffset)
@@ -542,9 +616,13 @@ function showWeek(){
   add(map,'span','')
   for(let h=0;h<24;h++) add(map,'span',h%3?'':pad(h))
   const peak=Math.max(1,...week.flatMap(d=>d.hours.map(h=>h.starts)))
-  let selected
-  function finding(title,text){
+  let selected,focusable
+  function finding(title,text,label){
+    const link=add(risks,'a',label)
+    link.href='#finding-'+findings.childElementCount
     const item=add(findings,'div','')
+    item.id=link.hash.slice(1)
+    item.tabIndex=-1
     add(item,'strong',title+' · ')
     add(item,'span',text)
   }
@@ -552,7 +630,14 @@ function showWeek(){
     const name=days[day.day.getUTCDay()]
     add(map,'span',name)
     const collisions=day.hours.reduce((sum,h)=>sum+h.collisions,0)
-    if(collisions) finding(name+' collision',lineNames(day.involved)+' involved in simultaneous starts at '+collisions+(collisions===1?' minute.':' minutes.'))
+    if(collisions){
+      const count=collisions+(collisions===1?' time':' times')
+      const lines=lineNames(day.involved)
+      const message=day.involved.size===2
+        ? lines.replace(', ',' and ')+' start together '+count+' on '+name+'.'
+        : 'Two or more jobs start together '+count+' on '+name+'. Involved lines: '+lines+'.'
+      finding(name+' collision',message,name+' · '+collisions+(collisions===1?' collision':' collisions'))
+    }
     day.hours.forEach(({starts,collisions},h)=>{
       const cell=add(map,'button','','cell')
       const title=name+' '+label(day.day)+' '+pad(h)+':00 · '+starts+' starts'
@@ -560,6 +645,13 @@ function showWeek(){
       cell.setAttribute('aria-label',cell.title)
       cell.disabled=!starts
       if(!starts) return
+      if(!focusable) focusable=cell
+      cell.tabIndex=cell===focusable?0:-1
+      cell.onfocus=()=>{
+        focusable.tabIndex=-1
+        focusable=cell
+        cell.tabIndex=0
+      }
       cell.classList.add(collisions?'overlap':'active')
       cell.style.setProperty('--level',30+65*Math.sqrt(starts/peak)+'%')
       cell.setAttribute('aria-pressed','false')
@@ -580,7 +672,16 @@ function showWeek(){
   }
   if(analyzed.length>1 && !findings.childElementCount) add(findings,'p','No simultaneous starts among valid entries this week.')
   for(const {file,lines,overwrite} of sharedOutputs(analyzed)){
-    finding('Shared output',lineNames(lines)+' redirect to '+file+'. '+(overwrite?'A write may overwrite earlier output.':'Concurrent writes may mix log entries.'))
+    finding('Shared output',lineNames(lines)+' redirect to '+file+'. '+(overwrite?'A write may overwrite earlier output.':'Concurrent writes may mix log entries.'),'Shared output · '+lineNames(lines))
+  }
+}
+$('#map').onkeydown=e=>{
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-24,ArrowDown:24}[e.key]
+  if(!step) return
+  e.preventDefault()
+  const cells=[...$('#map').querySelectorAll('button')]
+  for(let i=cells.indexOf(e.target)+step;cells[i];i+=step){
+    if(!cells[i].disabled){cells[i].focus();break}
   }
 }
 $('#previous').onclick=()=>{weekOffset--;showWeek()}
@@ -604,8 +705,7 @@ function offerFix(parent,row){
       apply.textContent='Split this batch first. The edit exceeds 65,536 characters.'
       return
     }
-    input.value=updated
-    analyze()
+    replaceInput(updated)
     const target=$('#entries button[data-line="'+row.number+'"]')
     if(target){target.click();target.focus()}
     else input.focus()
@@ -614,6 +714,10 @@ function offerFix(parent,row){
 
 function reset(){
   analyzed=[]
+  zones=new Set()
+  showWeek()
+  $('#identity').textContent=''
+  $('#verdict').textContent=''
   $('#insights').hidden=true
   for(const selector of ['#map','#slot','#findings']) $(selector).replaceChildren()
 
@@ -633,24 +737,29 @@ function analyze(){
   try{batch=parseCrontab(input.value)}
   catch(e){return showError(e.message)}
   const {entries,skipped}=batch
+  zones=batch.zones
   if(!entries.length) return showError('Enter a five-field job. Blank lines, comments and assignments are skipped.')
   analyzed=entries.filter(row=>row.job)
+  for(const row of analyzed) row.info=diagnostics(row.job)
+  view('schedule')
   showWeek()
   if(entries.length===1 && !skipped && !input.value.includes('\n')){
     const row=entries[0]
-    if(row.job) return renderJob(row.job)
+    if(row.job) return renderJob(row)
     showError(row.error)
     return offerFix($('#error'),row)
   }
   $('#batch').hidden=false
-  $('#counts').textContent=analyzed.length+' valid · '+(entries.length-analyzed.length)+' invalid'+(skipped?' · '+skipped+' comments or assignments ignored':'')+' · Select a line to inspect or correct it'
+  $('#counts').textContent=analyzed.length+' parsed · '+(entries.length-analyzed.length)+' invalid'+(skipped?' · '+skipped+' comments or assignments ignored':'')+' · Select a line to inspect or correct it'
   const list=$('#entries')
   let active
   for(const row of entries){
     const button=add(list,'button','',row.job?'entry':'entry invalid')
-    add(button,'code','L'+row.number)
-    add(button,'span',row.error||row.job.summary)
-    add(button,'span',row.job?.command||row.line,'source')
+    const line=add(button,'code','L'+row.number)
+    const count=row.info?.warnings.length
+    if(count) add(line,'small',count+(count===1?' warning':' warnings'))
+    add(button,'span',row.error||row.info.issue||row.job.summary)
+    const source=add(button,'span',row.info?.name||row.line,'source')
     add(button,'span',row.job?'›':'!')
     button.title=row.line
     button.dataset.line=row.number
@@ -658,10 +767,15 @@ function analyze(){
     if(row.job){
       button.setAttribute('aria-pressed','false')
       button.onclick=()=>{
-        active?.setAttribute('aria-pressed','false')
+        if(active){
+          active.setAttribute('aria-pressed','false')
+          active.querySelector('.source').textContent=active.dataset.name
+        }
+        button.dataset.name=row.info.name
+        source.textContent=row.job.command||row.info.name
         active=button
         button.setAttribute('aria-pressed','true')
-        renderJob(row.job)
+        renderJob(row)
       }
       if(!active) button.click()
     }else{
@@ -669,6 +783,7 @@ function analyze(){
         const start=input.value.split('\n').slice(0,row.number-1).join('\n').length+(row.number>1?1:0)
         input.focus()
         input.setSelectionRange(start,start+row.line.length)
+        input.scrollIntoView({block:'nearest'})
       }
     }
   }
@@ -678,11 +793,18 @@ function showError(message){
   $('#error').textContent=message
   $('#error').hidden=false
 }
-function renderJob(job){
+function renderJob({job,info,number}){
+  const {details,warnings,issue,name}=info
   clearDetails()
   current=job
-  add($('#tip'),'strong','Did you know? ')
-  add($('#tip'),'span',tip(job))
+  $('#identity').hidden=$('#batch').hidden
+  $('#identity').textContent='L'+number+' · '+name
+  $('#warningCount').hidden=!warnings.length
+  $('#warningCount').textContent='('+warnings.length+')'
+  $('#verdict').classList.toggle('warning',!!issue)
+  $('#verdict').textContent=issue||'Valid schedule'
+  add($('#tip'),'strong',issue?'Try this: ':'Did you know? ')
+  add($('#tip'),'span',issue?'Choose an earlier day or a month that includes this day.':tip(job))
   $('#summary').textContent=current.summary
   current.fields.forEach(({raw,text},i)=>{
     const block=add($('.fields'),'div','','field')
@@ -692,8 +814,6 @@ function renderJob(job){
     add(block,'small',text)
   })
   if(current.either) $('#rule').textContent='Either day field can trigger a run.'
-  const {details,warnings}=inspect(current.command)
-  if(current.fields[0].values.size>1) warnings.push(['Possible overlap','Compare the job duration with the gap between runs. Cron can start another copy while the previous one is still running.'])
   function rows(parent,items){
     for(const [title,description] of items){
       const row=add(parent,'div','','detail')
@@ -704,26 +824,56 @@ function renderJob(job){
   rows($('#command'),details)
   add($('#command'),'p',current.command?'Static interpretation only. Complex shell syntax may be misread.':'Add a command after the five fields to inspect it.')
   times()
-  if(!$('.time')) warnings.unshift(['No upcoming runs','Review the month and date fields.'])
   rows($('#checks'),warnings)
   add($('#checks'),'p','Check the server time zone, file permissions and job logs to verify actual execution.')
-  view('schedule')
   $('#results').hidden=false
 }
 function fitEditor(){
-  input.rows=Math.min(8,Math.max(2,input.value.split('\n').length))
+  input.style.height='auto'
+  input.style.height=Math.min(input.scrollHeight,320)+'px'
 }
-function loadExample(i){weekOffset=0;input.value=samples[i];fitEditor();analyze()}
+window.addEventListener('resize',fitEditor)
+function forgetUndo(){
+  previousInput=undefined
+  $('#undo').hidden=true
+}
+function replaceInput(value){
+  if(value===input.value){if(value) analyze();return}
+  previousInput=input.value
+  $('#undo').hidden=false
+  input.value=value
+  fitEditor()
+  if(value) analyze()
+  else reset()
+}
+function undo(){
+  input.value=previousInput
+  forgetUndo()
+  fitEditor()
+  if(input.value) analyze()
+  else reset()
+  input.focus()
+}
+$('#undo').onclick=undo
+function loadExample(i){weekOffset=0;replaceInput(samples[i])}
 $('#examples').onchange=e=>{loadExample(e.target.selectedIndex-1);e.target.selectedIndex=0}
 $('#zone').onchange=()=>{times();showWeek()}
 $('#zone').options[1].textContent='Local · '+Intl.DateTimeFormat().resolvedOptions().timeZone
 $('#analyze').onclick=analyze
-input.oninput=()=>{reset();fitEditor()}
-input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();analyze()}}
-function clearJob(){weekOffset=0;input.value='';fitEditor();reset()}
-$('#clear').onclick=()=>{clearJob();input.focus()}
-window.addEventListener('pagehide',clearJob)
+input.oninput=()=>{forgetUndo();reset();fitEditor()}
+input.onkeydown=e=>{
+  if(!e.ctrlKey && !e.metaKey) return
+  if(e.key==='Enter'){e.preventDefault();analyze()}
+  if(e.key==='z' && !e.shiftKey && previousInput!==undefined){e.preventDefault();undo()}
+}
+$('#clear').onclick=()=>{weekOffset=0;replaceInput('');input.focus()}
+window.addEventListener('pagehide',()=>{
+  forgetUndo()
+  input.value=''
+  reset()
+})
 loadExample(0)
+forgetUndo()
 setInterval(times,15000)
 landscape()
 </script>

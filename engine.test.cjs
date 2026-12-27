@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const {readFileSync} = require('node:fs')
 const {runInNewContext} = require('node:vm')
 const html = readFileSync(__dirname+'/index.html','utf8')
-const {parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip} = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0]+';({parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip})')
+const {parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip,diagnostics} = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0]+';({parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip,diagnostics})')
 function predictions(line,now='2025-01-03T23:45Z',local=false){
   return Array.from(nextRuns(parse(line),new Date(now),local),d=>d.toISOString().slice(0,16))
 }
@@ -105,4 +105,23 @@ test('suggestions preserve whitespace and command and avoid guessing missing fie
   assert.equal(entries[0].fix.preview,'  0  9 * * 1-5 echo "$HOME"')
   assert.equal(entries[1].fix.preview,'0 0 * * * echo hi')
   assert.equal(entries[2].fix,undefined)
+})
+
+test('calendar warnings respect leap years, lists and weekday alternatives',()=>{
+  for(const expr of ['0 0 31 FEB *','0 0 31 APR,JUN *']){
+    assert.match(diagnostics(parse(expr)).issue,/No matching date/)
+  }
+  for(const expr of ['0 0 29 FEB *','0 0 31 FEB MON','0 0 31 APR,MAY *']){
+    assert.equal(diagnostics(parse(expr)).issue,'')
+  }
+})
+test('ignored clock directives are distinct from other skipped lines',()=>{
+  const {zones,skipped}=parseCrontab('# CRON_TZ=UTC\nPATH=/bin\n CRON_TZ = Asia/Tokyo\nCRON_TZ=UTC')
+  assert.deepEqual([...zones],['Asia/Tokyo','UTC'])
+  assert.equal(skipped,4)
+})
+test('diagnostics identify interpreter scripts and count overlap once',()=>{
+  const info=diagnostics(parse('*/15 * * * * /usr/bin/python3 -u /opt/sync.py'))
+  assert.equal(info.name,'sync.py')
+  assert.equal(info.warnings.length,1)
 })

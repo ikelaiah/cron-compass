@@ -1,0 +1,70 @@
+// Optional browser checks. Requires Playwright and Chromium.
+const assert = require('node:assert/strict')
+const {chromium} = require('playwright')
+const path = require('node:path')
+
+async function inspect(browser,width){
+  const page=await browser.newPage({viewport:{width,height:844},timezoneId:'America/New_York'})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('http://localhost/',route=>route.fulfill({
+    path:path.join(__dirname,'..','index.html'),contentType:'text/html'
+  }))
+  await page.goto('http://localhost/')
+  page.setDefaultTimeout(3000)
+  const text=selector=>page.innerText(selector)
+  const input=page.locator('#job')
+  const custom='CRON_TZ=Asia/Tokyo\n0 0 31 FEB * /job'
+  await input.fill(custom)
+  await input.press('Control+Enter')
+  assert.match(await text('#verdict'),/No matching date/i)
+  assert.match(await text('#clockNote'),/Asia\/Tokyo.*UTC/)
+  await page.selectOption('#zone','local')
+  assert.match(await text('#clockNote'),/America\/New_York/)
+  await page.click('#clear')
+  await input.press('Control+z')
+  assert.equal(await input.inputValue(),custom)
+  const example=()=>page.selectOption('#examples',{label:'Friday collision'})
+  await example()
+  await page.click('#undo')
+  assert.equal(await input.inputValue(),custom)
+  await example()
+  const original=await input.inputValue()
+  assert.match(await text('#risks'),/96.*Shared output/s)
+  assert.match(await text('#warningCount'),/1/)
+  assert.match(await text('[data-line="2"]'),/sync2.py/)
+  await page.click('[data-view="checks"]')
+  await page.click('[data-line="2"]')
+  assert.ok(await page.isVisible('#checks'))
+  assert.match(await text('#identity'),/L2.*sync2.py/)
+  await page.click('.fix summary')
+  await page.click('.fix button')
+  assert.match(await text('#identity'),/L3/)
+  await page.click('#undo')
+  assert.equal(await input.inputValue(),original)
+  await page.click('[data-line="3"]')
+  assert.equal(await input.evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd)),original.split('\n')[2])
+  const active=page.locator('#map button[tabindex="0"]')
+  assert.equal(await active.count(),1)
+  assert.ok((await active.boundingBox()).width>=32)
+  await active.press('ArrowRight')
+  assert.match(await active.getAttribute('aria-label'),/01:00/)
+  await active.press('ArrowDown')
+  assert.match(await active.getAttribute('aria-label'),/Tue/)
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await input.fill('0 0 * * * /job\n'.repeat(30)+'invalid')
+  await input.press('Control+Enter')
+  await page.click('[data-line="31"]')
+  assert.ok(await input.evaluate(el=>el.scrollTop+el.clientHeight>=el.scrollHeight-2),'Selected error is visible')
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+
+async function main(){
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+  try{
+    for(const width of [320,390,768,1440]) await inspect(browser,width)
+    console.log('Inspection checks passed at four viewport widths')
+  }finally{await browser.close()}
+}
+main().catch(error=>{console.error(error);process.exitCode=1})

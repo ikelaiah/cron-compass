@@ -65,7 +65,9 @@ Select **Examples → Friday collision**. The first two jobs run every 15 minute
 | **Weekly heatmap** | Starts per hour across all valid lines in the selected Monday–Sunday week. Brighter green means more starts. Amber marks a minute with multiple jobs. |
 | **Next 5 runs** | Upcoming matching minutes in UTC or your browser’s local time. |
 
-Select the sun for light mode or the moon for dark mode. Reloading returns to dark mode without saving a preference. **Clear** removes all pasted entries and results.
+Select the sun for light mode or the moon for dark mode. Reloading returns to dark mode without saving a preference. **Clear** removes the visible input and results. After Clear, loading an example or applying a fix, use **Undo** or press **Ctrl + Z** / **⌘ + Z** in the editor to restore the previous input. This one-step backup lives only in tab memory until you edit again or leave the page.
+
+The overview links to collisions and shared output for the displayed week. A warning count on each affected job points to Diagnostics. Select a different job to compare it in the same tab. For the heatmap, use Tab to enter, arrow keys to move between active hours and Enter to inspect one. On narrow screens, scroll horizontally to see later hours.
 
 ## 📅 Supported syntax
 
@@ -81,10 +83,10 @@ Select the sun for light mode or the moon for dark mode. Reloading returns to da
 
 Use wildcards, lists, ranges, steps and three-letter names such as `JAN` and `MON-FRI`. With two restricted day fields, either can trigger a run. For example, `0 9 1 * MON` matches every Monday **and** the first day of every month at 09:00.
 
-- Paste one entry per line. Blank lines, full-line comments and variable assignments are skipped. Set the prediction clock yourself, even if the input includes `CRON_TZ`.
+- Paste one entry per line. Blank lines, full-line comments and variable assignments are skipped. When the input contains `CRON_TZ`, a notice lists ignored values and the clock used for predictions. Set the prediction clock yourself.
 - Use five-field user schedules. Anything after field five is treated as command text. Remove system username fields and convert seconds-based schedules or macros first.
 - The editor accepts batches up to 65,536 characters and jobs up to 4,096 characters per line.
-- Predictions look ahead 40 years. Daylight saving behavior varies by cron daemon. Check server logs for actual execution.
+- Impossible dates such as February 31 are flagged separately from syntax errors. Predictions look ahead 40 years. Daylight saving behavior varies by cron daemon. Check server logs for actual execution.
 - Command explanations are approximate, especially for nested shell syntax. The overlap hint concerns repeated runs of one job. Collision detection compares exact start minutes across jobs in the displayed week. It cannot measure how long commands run.
 - Shared output warnings compare literal paths in common shell redirects across valid jobs, even when the schedules differ. Variables, symlinks and writes inside scripts are outside the check.
 - Suggested fixes are examples for malformed fields and common macros. Missing fields and ambiguous inputs may need manual edits. Applying a suggestion changes only the text in the editor and reruns analysis.
@@ -110,3 +112,10 @@ python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
 Open `http://127.0.0.1:3000/` on the same machine. Stop the server with **Ctrl + C**.
+
+Optional browser checks with Playwright and Chromium installed (set `CHROMIUM_PATH` for a system browser)
+
+```sh
+node checks/inspection.cjs
+node checks/theme.cjs
+```
