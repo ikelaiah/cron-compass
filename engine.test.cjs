@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const {readFileSync} = require('node:fs')
 const {runInNewContext} = require('node:vm')
 const html = readFileSync(__dirname+'/index.html','utf8')
-const {parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip,diagnostics} = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0]+';({parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip,diagnostics})')
+const {parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip,diagnostics,repairChanges} = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0]+';({parse,parseCrontab,nextRuns,inspect,weekly,sharedOutputs,tip,diagnostics,repairChanges})')
 function predictions(line,now='2025-01-03T23:45Z',local=false){
   return Array.from(nextRuns(parse(line),new Date(now),local),d=>d.toISOString().slice(0,16))
 }
@@ -155,4 +155,19 @@ test('a plausible seconds field takes priority over suggesting a different hour'
   const row=parseCrontab('0 30 9 * * 1 /job').entries[0]
   assert.match(row.error,/Possible seconds field/)
   assert.equal(row.fix,undefined)
+})
+
+test('repair groups matching days but keeps changes in peak jobs visible',()=>{
+  const {entries}=parseCrontab(fridaySample)
+  const fixed={number:3,job:parse(entries[2].fix.preview)}
+  const changes=repairChanges(weekly(entries,monday),weekly([...entries,fixed],monday),3)
+  assert.equal(changes.length,2)
+  assert.match(changes[0],/Mon–Thu each day · 0 → 96 shared minutes · 1 → 2 peak simultaneous jobs/)
+  assert.match(changes[1],/Fri · 96 → 96 shared minutes · 2 → 3 peak simultaneous jobs/)
+})
+test('identical daily effects collapse into a single weekly preview',()=>{
+  const {entries}=parseCrontab('0 0 * * * /one\n0 0 * * * /two')
+  const changes=repairChanges(weekly(entries.slice(0,1),monday),weekly(entries,monday),2)
+  assert.equal(changes.length,1)
+  assert.match(changes[0],/^Mon–Sun each day/)
 })
