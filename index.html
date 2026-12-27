@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Cron Compass — Offline cron inspector · v1.0.0</title>
+<title>Cron Compass — Offline cron inspector · v1.1.0</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#0b0e12;--panel:#12161c;--line:#292f38;--ink:#f2f5fa;--muted:#9eaab9;--mint:#62efbb;--well:#090d11;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--soft:#1c222b}
@@ -35,7 +35,7 @@ section,dialog{border:1px solid var(--line);border-radius:14px;background:var(--
 .dots{width:10px;height:10px;border-radius:100%;background:#fe706b;box-shadow:17px 0 #efbf5a,34px 0 #54d591;margin-right:40px}
 .bar button,.bar select{font:13px Arial;color:var(--ink)}
 select{border-color:var(--line);background:var(--panel);padding:6px}
-.input{display:flex;background:var(--well);border-block:1px solid var(--line);padding:22px;gap:15px;font:17px/1.6 var(--mono)}
+.input{display:flex;align-items:flex-start;background:var(--well);border-block:1px solid var(--line);padding:22px;gap:15px;font:17px/1.6 var(--mono)}
 .input:focus-within{box-shadow:inset 0 0 0 1px var(--mint)}
 .prompt{color:var(--mint);font-weight:bold}
 textarea{resize:vertical;width:100%;min-height:55px;background:none;border:0;outline:none!important;padding:0;caret-color:var(--mint)}
@@ -50,7 +50,7 @@ kbd{font:12px var(--mono);border:1px solid var(--line);padding:4px 6px;border-ra
 .content{padding:25px}
 .eyebrow{font:12px var(--mono);color:var(--mint);text-transform:uppercase;letter-spacing:1px}
 h2{font-size:17px;margin:0}
-h3{overflow-wrap:anywhere;font-size:23px;line-height:1.4;margin:12px 0 24px;letter-spacing:-.5px}
+#summary{overflow-wrap:anywhere;font-size:23px;line-height:1.4;margin:12px 0 24px;letter-spacing:-.5px}
 .fields{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
 .field{text-align:center;background:color-mix(in srgb,var(--tone) 6%,var(--panel));border:1px solid color-mix(in srgb,var(--tone) 20%,var(--panel));border-radius:9px;padding:15px 4px;overflow-wrap:anywhere;font-size:13px}
 .field strong{display:block;font:600 24px var(--mono);color:var(--tone);margin-bottom:9px}
@@ -77,6 +77,7 @@ code{font-family:var(--mono);color:var(--mint)}
 #error{color:#ff948e;padding:15px 22px;overflow-wrap:anywhere}
 .light #error{color:#a00}
 dialog{width:min(520px,92%);padding:26px;line-height:1.7}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
 dialog::backdrop{background:#0009}
 @media(max-width:930px){.grid{grid-template-columns:1fr}canvas{opacity:.55}.hero p{max-width:65%}}
 @media(max-width:650px){
@@ -87,11 +88,11 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 .input{padding:16px 10px;gap:8px;font-size:15px}textarea{min-height:90px}
 .actions{font-size:12px}.primary{margin-left:auto}.primary{padding:10px}
 .tabs{justify-content:space-between}.tabs button{gap:5px;font-size:13px;height:52px}.tabs svg{width:15px}
-.content{padding:18px 12px}.fields{grid-template-columns:1fr;gap:6px}.field{display:grid;grid-template-columns:27% 36% 37%;align-items:center;padding:10px 0}.field strong,.field small{margin:0}.field strong{font-size:17px}h3{font-size:20px;margin-bottom:16px}
+.content{padding:18px 12px}.fields{grid-template-columns:1fr;gap:6px}.field{display:grid;grid-template-columns:27% 36% 37%;align-items:center;padding:10px 0}.field strong,.field small{margin:0}.field strong{font-size:17px}#summary{font-size:20px;margin-bottom:16px}
 }
 #batch{margin-top:22px;overflow:hidden}
 #counts{padding:14px 18px;font:13px/1.6 var(--mono);color:var(--muted)}
-.entry{width:100%;display:grid;grid-template-columns:82px minmax(0,1fr) minmax(0,1fr) 16px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 18px}
+.entry{width:100%;display:grid;grid-template-columns:82px minmax(0,1fr) minmax(0,1fr) 50px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 18px}
 .entry:focus-visible{outline-offset:-3px}
 .entry[aria-pressed=true]{background:color-mix(in srgb,var(--mint) 7%,var(--panel));box-shadow:inset 3px 0 var(--mint)}
 .entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -115,7 +116,7 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 #insights .row{flex-wrap:wrap}
 #week{font:13px var(--mono);color:var(--muted)}
 #map{display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:4px;font:12px var(--mono);color:var(--muted);align-items:center;margin:18px 0}
-.cell{height:23px;border-radius:4px;background:var(--soft);padding:0}
+.cell{height:32px;border-radius:4px;background:var(--soft);padding:0}
 .cell.active{background:color-mix(in srgb,var(--mint) var(--level),var(--soft))}
 .cell.overlap{background:#edb45e}
 .cell:hover,.cell[aria-pressed=true]{outline:2px solid var(--ink)}
@@ -127,11 +128,120 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 .light #findings strong{color:#914600}
 #insights p{font-size:14px}
 @media(max-width:650px){
-#map{gap:2px;grid-template-columns:28px repeat(24,minmax(0,1fr));font-size:10px}
+.tabs svg{display:none}
+.actions{flex-wrap:wrap}
+.actions:has(#undo:not([hidden]))>svg{display:none}
 #insights{padding:12px}
 #week{width:100%;order:3}
-#map .cell{height:28px}
-.entry.invalid{grid-template-columns:40px minmax(0,1fr) 10px}
+#map .cell{height:44px}
+
+}
+.scrollMap{overflow-x:auto;scroll-padding-left:48px;padding-inline:4px}
+#map{min-width:905px;white-space:nowrap}
+#map span:nth-child(25n+1){position:sticky;left:-4px;z-index:1;background:var(--panel);line-height:44px}
+.cell:focus-visible{outline:3px solid var(--ink);outline-offset:0}
+.skip{position:absolute;clip-path:inset(100%)}
+.skip:focus{clip-path:none;z-index:2;background:var(--panel);padding:8px}
+#interpretation,.impact,.applied{padding:12px 16px;line-height:1.55;overflow-wrap:anywhere;background:var(--well)}
+#interpretation,.impact{color:var(--warning)}
+.impact{margin:10px 0}
+.applied{display:flex;align-items:center;gap:12px;color:var(--mint)}
+.applied button{border-color:currentColor}
+.jobRow{position:relative}
+.jobRow:has(.warnLink) code{padding-bottom:25px}
+.warnLink{position:absolute;top:calc(50% - 3px);left:10px;height:28px;padding:0 8px;font-size:12px;text-decoration:underline;color:var(--warning)}
+#risks .range{width:100%;color:var(--muted)}
+#slot a,#findings a{overflow-wrap:anywhere}
+@media(max-width:650px){
+ .warnLink{top:29px;left:4px}
+ .jobRow:has(.warnLink) code{align-self:start}
+}
+a,#undo,#identity{color:var(--mint)}
+#identity,#clockNote,#risks:not(:empty){padding:12px 18px;font:14px/1.5 var(--mono);overflow-wrap:anywhere}
+#clockNote{margin-top:14px;background:var(--panel);border-radius:10px}
+#risks:not(:empty){padding-top:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+:root{--warning:#ffcb79}
+.light{--warning:#914600}
+#clockNote,#risks a,#warningCount,#verdict.warning{color:var(--warning)}
+
+.entry[aria-pressed=true] .source{white-space:normal;overflow-wrap:anywhere}
+.grid>section{min-width:0}
+#summary{display:block;text-wrap:balance}
+.hero p,#tip{text-wrap:pretty}
+@media(max-width:650px){
+ #map{min-width:1190px}
+ .tabs button{padding:0;font-size:12px;gap:3px}
+ .entry{grid-template-columns:70px minmax(0,1fr) 45px}
+ .bar select{min-width:0}
+ .entry span:first-of-type{white-space:normal;overflow-wrap:anywhere}
+}
+
+@media(max-width:360px){
+ .logo{font-size:14px;white-space:nowrap}
+ nav button{padding-inline:4px}
+ .private{white-space:nowrap}
+ .private svg{display:none}
+ .actions{gap:2px;font-size:11px}
+ .actions button{padding-inline:5px}
+}
+.entry .inspect,#back,#syntax,#restore{color:var(--mint);font-size:13px;text-decoration:underline}
+#identity{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#back{flex:none}
+#gutter{flex:none;overflow:hidden;color:var(--muted);user-select:none;pointer-events:none}
+#gutter>div{position:relative;left:100%;width:var(--wrap);white-space:pre-wrap;overflow-wrap:break-word;color:transparent}
+#gutter span{position:absolute;top:2px;right:100%;color:var(--muted);font-size:12px;line-height:inherit}
+#gutter .selected{color:var(--mint);font-weight:bold}
+textarea{min-width:0}
+#draftBar{padding:4px 12px;background:var(--well);display:flex;gap:10px;align-items:center}
+#draftBar button{font-size:13px}
+#weekNotice,#runNotice{color:var(--warning);line-height:1.5}
+#runNotice{padding:12px 20px 0;font-size:14px}
+#weekStatus{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.scrollHint{color:var(--mint)}
+.scrollMap.more{box-shadow:inset -3px 0 var(--mint)}
+#syntax{padding:6px}
+@media(max-width:650px){
+ .bar{height:auto;padding-block:6px;flex-wrap:wrap}
+ .bar label{width:100%}
+ .bar select{margin-left:0}
+ .bar #clear{margin-left:auto}
+ .entry .source{grid-column:2/-1}
+ .entry .inspect{grid-area:1/3}
+ .entry:not(.invalid) span:first-of-type{grid-area:1/2}
+ #identity{padding-inline:12px}
+ .actions{justify-content:space-between}
+}
+.entry.invalid{grid-template-columns:55px minmax(0,1fr) minmax(0,1fr) 82px}
+#zoneName{font:13px/1.5 var(--mono);overflow-wrap:anywhere;padding:12px 22px 0}
+.time small{display:block;text-align:right;color:var(--muted);font-weight:normal}
+.more,.sources summary{color:var(--mint);padding:12px 18px}
+.cell.overlap:before{content:'◆';color:#302004;margin:auto;font-size:12px}
+@media(forced-colors:active){
+ .input:focus-within{outline:2px solid Highlight;outline-offset:-3px}
+ .cell.active{border:2px solid ButtonText}
+ .cell.overlap{border:4px double ButtonText}
+ .cell.overlap:before{color:ButtonText}
+ .cell:disabled{border:1px dashed GrayText}
+ .cell:focus-visible{outline:3px solid Highlight}
+}
+#interpretation button,.coverage button{color:var(--mint);text-decoration:underline}
+.coverage{color:var(--warning)}
+@media(max-width:650px){
+ .entry.invalid{grid-template-columns:36px minmax(0,1fr) auto}
+ .entry.invalid span:first-of-type{grid-area:1/2/2/-1}
+ .entry.invalid .source{grid-area:2/2}
+ .entry.invalid .edit{grid-area:2/3;text-decoration:underline;padding:8px}
+ .jobRow:has(.warnLink) code{padding-bottom:45px}
+ .warnLink{height:44px;top:28px}
+ .fix summary{padding-block:11px}
+ #insights .row button,#risks a,.coverage button,#interpretation button,#back{min-height:44px;min-width:44px}
+ #risks a{display:flex;align-items:center}
+ #insights .row h2{width:100%}
+ nav button,.bar button,.bar select,.actions button,.runs select,#draftBar button,.fix button,dialog button,#error button{min-width:44px;min-height:44px}
+ nav{gap:2px}
+ .actions{flex-wrap:wrap}
+ .runs h2{padding-inline:12px}
+ .runs select{max-width:50%}
 }
 </style>
 <header><nav>
@@ -141,31 +251,38 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 <button id="theme" type="button" aria-label="Switch to light mode" title="Switch to light mode"><i data-icon="sun"></i></button>
 </nav></header>
 <main>
-<div class="hero"><div><h1>Cron inspector</h1><p>Decode schedules, inspect commands, and spot potential issues.</p></div><canvas width="880" height="352" aria-hidden="true"></canvas></div>
+<div class="hero"><div><h1>Cron inspector</h1><p>Check schedules, commands and collisions.</p></div><canvas width="880" height="352" aria-hidden="true"></canvas></div>
 <section class="editor">
-<div class="row bar"><span class="dots"></span><label for="job">crontab</label>
+<div class="row bar"><span class="dots"></span><label for="job">Linux user crontab</label>
 <select class="push" id="examples" aria-label="Load example"><option value="" disabled selected>Examples</option><option>Weekday sync</option><option>Daily backup</option><option>Monthly report</option><option>Common pitfalls</option><option>Multiple jobs</option><option>Friday collision</option></select>
 <button id="clear"><i data-icon="trash"></i>Clear</button></div>
-<div class="input"><span class="prompt">$</span><textarea id="job" rows="2" placeholder="Paste one or more jobs, one per line…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
+<div id="draftBar" hidden><button id="restore">Restore my input</button><button id="discard" class="push">Discard draft</button></div>
+<div class="input"><span class="prompt" aria-hidden="true">$</span><div id="gutter" aria-hidden="true" hidden></div><textarea id="job" rows="2" placeholder="Paste one or more jobs, one per line…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
 <div id="error" role="alert" hidden></div>
-<div class="actions"><i data-icon="terminal"></i>Linux · 5 fields per job<span class="push shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span><button class="primary" id="analyze"><i data-icon="play"></i>Analyze</button></div>
+<div class="actions"><button id="undo" hidden>Undo</button><i data-icon="terminal"></i>5 fields<button id="syntax">Syntax</button><span class="push shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span><button class="primary" id="analyze"><i data-icon="play"></i>Analyze</button></div>
 </section>
+<div id="clockNote" role="status" hidden></div>
 <section id="batch" hidden aria-label="Crontab overview">
-<div id="counts" role="status"></div><div id="entries"></div>
+<div id="counts" role="status"></div><div id="risks"></div><div id="entries"></div>
 </section>
 <div class="grid" id="results" hidden>
 <section>
-<div class="tabs"><button data-view="schedule"><i data-icon="calendar"></i>Schedule</button><button data-view="command"><i data-icon="terminal"></i>Command</button><button data-view="checks"><i data-icon="pulse"></i>Diagnostics</button></div>
-<div class="content" id="schedule"><div class="row eyebrow"><i data-icon="check"></i>Valid schedule</div><h3 id="summary" aria-live="polite"></h3><div class="fields"></div><p id="rule"></p><p id="tip"></p></div>
-<div class="content" id="command"></div><div class="content" id="checks"></div>
+<div id="identity" hidden><span id="selectedJob" tabindex="-1"></span><button id="back">Back to list</button></div>
+<div id="interpretation" hidden></div>
+<div class="tabs"><button data-view="schedule"><i data-icon="calendar"></i>Schedule</button><button data-view="command"><i data-icon="terminal"></i>Command</button><button data-view="checks"><i data-icon="pulse"></i>Diagnostics<span id="warningCount" hidden></span></button></div>
+<div class="content" id="schedule"><div class="row eyebrow" id="verdict"></div><h2 id="summary" aria-live="polite"></h2><div class="fields"></div><p id="rule"></p><p id="tip"></p></div>
+<div class="content" id="command"></div><div class="content" id="checks" tabindex="-1" aria-label="Diagnostics"></div>
 </section>
-<section class="runs"><h2><i data-icon="clock"></i>Next 5 runs<select class="push" id="zone" aria-label="Prediction time zone"><option>UTC</option><option value="local">Local time</option></select></h2><div id="times"></div></section>
+<section class="runs"><h2><i data-icon="clock"></i>Next 5 runs<select class="push" id="zone" aria-label="Prediction time zone"><option>UTC</option><option value="local">Local time</option></select></h2><p id="zoneName" hidden></p><div id="runNotice" hidden>Provisional · Check the five-field interpretation above.</div><div id="times"></div></section>
 </div>
+<div id="weekStatus" role="status" aria-live="polite" aria-atomic="true"></div>
 <section id="insights" hidden>
 <div class="row"><h2>Weekly heatmap</h2><span id="week" class="push"></span>
 <button id="previous" aria-label="Previous week">←</button><button id="today">This week</button><button id="next" aria-label="Next week">→</button></div>
-<p>All valid jobs · Brighter green means more starts. Amber marks simultaneous starts. Select an active hour for details.</p>
-<div id="map"></div><div id="slot" aria-live="polite"></div><div id="findings"></div>
+<p id="weekNotice" hidden></p>
+<p>Brighter green means more starts. Amber diamonds mark simultaneous starts. <span class="scrollHint" hidden>Scroll horizontally to see more hours. </span>Select an active hour for details. Use arrow keys to move between active hours.</p>
+<a hidden class="skip" href="#findings">Skip to findings</a>
+<div class="scrollMap" tabindex="-1"><div id="map" role="group" aria-label="Hourly starts"></div></div><div id="slot" aria-live="polite"></div><div id="findings" tabindex="-1"></div>
 </section>
 <footer><i data-icon="lock"></i>Your input stays in this tab. Cron Compass never saves or runs it.</footer>
 </main>
@@ -173,6 +290,7 @@ nav{height:60px;gap:4px}.logo{font-size:16px;gap:5px}.logo svg{width:26px}
 <pre><code>30  9  *  *  1-5  /opt/report.sh</code></pre>
 Minute (0–59), hour (0–23), day of month (1–31), month (1–12), weekday (0–7, Sunday is 0 or 7), then an optional command.
 <ul><li><code>*</code> matches every value.</li><li><code>1,3,5</code> lists values and <code>1-5</code> includes both ends.</li><li><code>*/15</code> steps through a field, starting at its minimum.</li><li>Use three-letter names like <code>JAN</code> or <code>MON-FRI</code>.</li></ul>
+<p>For a leading zero seconds field, <code>0 30 9 * * *</code> becomes <code>30 9 * * *</code> (09:30) if the remaining fields use Linux syntax. Five-field cron cannot express nonzero seconds. Quartz uses different weekday rules and special tokens such as <code>?</code>. Check the intended days before converting.</p>
 <p>Enter one user crontab job per line. Blank lines, full-line comments and variable assignments are skipped. Select a valid row to inspect it or an invalid row to edit it. System username fields, macros and seconds are unsupported. Predictions use the selected clock. Daylight saving behavior varies by cron daemon. Command hints are approximate. Remove secrets before pasting.</p></dialog>
 <script id="engine">
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
@@ -187,7 +305,9 @@ function field(raw,i){
   const values = new Set()
   function fail(reason){
     const hint=['Use 0 for the top of the hour.','Use 0 for midnight.','The first day is 1.','JAN through DEC also work.','Sunday is 0 or 7. MON-FRI means weekdays.'][i]
-    throw Error(labels[i]+' “'+raw+'” — '+(reason||'use values from '+min+' to '+max+'.')+' '+hint)
+    const error=Error(labels[i]+' “'+raw+'” — '+(reason||'use values from '+min+' to '+max+'.')+' '+hint)
+    error.fieldIndex=i
+    throw error
   }
   function number(s){
     const n = /^\d+$/.test(s) ? Number(s) : names?.findIndex(v=>v.toLowerCase()===s.toLowerCase())+min
@@ -241,9 +361,13 @@ function parse(line){
 function parseCrontab(source){
   if(source.length>65536) throw Error('Analyze up to 65,536 characters at a time. Split this crontab into smaller batches.')
   const entries=[]
+  const parsed=new Map()
+  const zones=new Set()
   let skipped=0
   for(const [index,line] of source.split(/\r\n?|\n/).entries()){
     if(/^\s*(?:$|#|[a-zA-Z_]\w*\s*=)/.test(line)){
+      const zone=line.match(/^\s*CRON_TZ\s*=\s*(.*)$/)
+      if(zone) zones.add(zone[1].trim()||'(empty)')
       if(line.trim()) skipped++
       continue
     }
@@ -251,14 +375,28 @@ function parseCrontab(source){
     try{
       if(line.length>4096) throw Error('Line exceeds 4,096 characters.')
       if(line.trimStart().startsWith('@')) throw Error('Use five fields instead of a macro.')
-      row.job=parse(line)
+      if(!parsed.has(line)) parsed.set(line,parse(line))
+      row.job=parsed.get(line)
     } catch(e){
       row.error=e.message
-      if(line.length<=4096) row.fix=correction(line)
+      if(e.fieldIndex!==undefined){
+        const token=[...line.matchAll(/\S+/g)][e.fieldIndex]
+        row.selection=[token.index,token.index+token[0].length]
+      }
+      if(line.length<=4096){
+        const tokens=line.trim().split(/\s+/,6)
+        if(tokens.includes('?') || quartzWeekday(tokens[5])){
+          row.error='Possible Quartz expression. Check the seconds and weekday fields before converting to five-field Linux cron.'
+          row.selection=undefined
+        }else if(tokens.length===6 && possibleSeconds(tokens)){
+          row.error='Possible seconds field. Convert to five fields before analyzing. '+row.error
+          row.selection=undefined
+        }else row.fix=correction(line)
+      }
     }
     entries.push(row)
   }
-  return {entries,skipped}
+  return {entries,skipped,zones}
 }
 
 function matchesDate(job,month,date,weekday){
@@ -285,19 +423,29 @@ function weekly(rows,now,local=false,offset=0){
       }
     }else repeats.fill(1)
     const counts=new Uint32Array(1440)
-    const first=new Uint32Array(1440)
-    const involved=new Set()
-    for(const {job,number} of jobs){
-      for(const hour of job.fields[1].values){
-        for(const minute of job.fields[0].values){
+    const first=new Int32Array(1440).fill(-1)
+    // Expand each distinct minute/hour pattern once per day. Each member
+    // still contributes a start, including duplicate lines.
+    const patterns=new Map()
+    for(const row of jobs){
+      const [m,h]=row.job.fields
+      const key=m.raw+' '+h.raw
+      if(!patterns.has(key)) patterns.set(key,{m,h,lines:[],shared:false})
+      patterns.get(key).lines.push(row.number)
+    }
+    const groups=[...patterns.values()]
+    groups.forEach((group,index)=>{
+      for(const hour of group.h.values){
+        for(const minute of group.m.values){
           const slot=hour*60+minute
           if(!repeats[slot]) continue
-          counts[slot]++
-          if(counts[slot]===1) first[slot]=number
-          else {involved.add(first[slot]);involved.add(number)}
+          if(first[slot]<0) first[slot]=index
+          counts[slot]+=group.lines.length
+          if(counts[slot]>1) group.shared=groups[first[slot]].shared=true
         }
       }
-    }
+    })
+    const involved=new Set(groups.filter(g=>g.shared).flatMap(g=>g.lines).sort((a,b)=>a-b))
     const hours=Array.from({length:24},(_,h)=>{
       let starts=0,collisions=0
       for(let s=h*60;s<(h+1)*60;s++){
@@ -310,11 +458,65 @@ function weekly(rows,now,local=false,offset=0){
   })
 }
 
+// An invalid row contributes no starts until applied. Compare its starts
+// with the original week, including minutes already shared by other jobs.
+function lineNames(lines){
+  const numbers=Array.from(lines)
+  return numbers.slice(0,12).map(n=>'L'+n).join(', ')+(numbers.length>12?' and '+(numbers.length-12)+' more':'')
+}
+function sharedMinutes(day){
+  return day.hours.reduce((n,h)=>n+h.collisions,0)
+}
+function repairPartners(day,number){
+  const target=day.jobs.find(row=>row.number===number).job
+  const [minutes,hours]=target.fields
+  const byTime=new Map()
+  for(const row of day.jobs){
+    if(row.number===number) continue
+    const [m,h]=row.job.fields
+    for(const hour of hours.values){
+      if(!h.values.has(hour)) continue
+      for(const minute of minutes.values){
+        const slot=hour*60+minute
+        if(!m.values.has(minute) || !day.repeats[slot]) continue
+        if(!byTime.has(slot)) byTime.set(slot,[])
+        byTime.get(slot).push(row.number)
+      }
+    }
+  }
+  const byPartner=new Map()
+  for(const slot of [...byTime.keys()].sort((a,b)=>a-b)){
+    const partners=byTime.get(slot)
+    const key=partners.join(',')
+    if(!byPartner.has(key)) byPartner.set(key,{partners,times:[]})
+    byPartner.get(key).times.push(pad(Math.floor(slot/60))+':'+pad(slot%60))
+  }
+  return Array.from(byPartner.values(),({partners,times})=>
+    'L'+number+' overlaps '+lineNames(partners)+' at '+times.slice(0,3).join(', ')+
+    (times.length>3?' and '+(times.length-3)+' more times':'')
+  ).join(' · ')
+}
+
+function repairChanges(before,after,number){
+  const groups=[]
+  after.forEach((day,i)=>{
+    if(!day.involved.has(number)) return
+    const peak=d=>Math.max(...d.counts)
+    const text=sharedMinutes(before[i])+' → '+sharedMinutes(day)+' shared minutes · '+
+      peak(before[i])+' → '+peak(day)+' peak simultaneous jobs · '+repairPartners(day,number)
+    const last=groups.at(-1)
+    if(last && last.end===i-1 && last.text===text) last.end=i
+    else groups.push({start:i,end:i,text})
+  })
+  const label=i=>days[after[i].day.getUTCDay()]
+  return groups.map(({start,end,text})=>label(start)+(start===end?'':'–'+label(end)+' each day')+' · '+text)
+}
+
 function sharedOutputs(rows){
   const files=new Map()
   for(const row of rows){
     if(!row.job) continue
-    for(const {file,overwrite} of inspect(row.job.command).outputs){
+    for(const {file,overwrite} of (row.info||inspect(row.job.command)).outputs){
       if(!files.has(file)) files.set(file,{file,lines:new Set(),overwrite:false})
       const target=files.get(file)
       target.lines.add(row.number)
@@ -350,10 +552,77 @@ function correction(line){
   try{return {preview,summary:parse(preview).summary}}catch{}
 }
 
-function tip(job){
+// February can have 29 days. Restricted weekday alternatives can still match.
+function dateIssue(job){
+  const [,,day,month]=job.fields
+  const lengths=[0,31,29,31,30,31,30,31,31,30,31,30,31]
+  if(job.either || [...month.values].some(m=>Math.min(...day.values)<=lengths[m])) return ''
+  if(month.values.size===1){
+    const m=[...month.values][0]
+    return 'No matching date. '+months[m-1]+' has at most '+lengths[m]+' days.'
+  }
+  return 'No matching date. Check the day of month and month fields.'
+}
+
+// These are hints only. Never reinterpret a user's command as a schedule.
+function quartzWeekday(token){
+  return /^(?:\?|(?:[0-7]|MON|TUE|WED|THU|FRI|SAT|SUN)(?:L|#\d))$/i.test(token)
+}
+
+function possibleSeconds(tokens){
+  try{
+    field(tokens[0],0)
+    tokens.slice(1).forEach(field)
+    return true
+  }catch{
+    return false
+  }
+}
+
+function interpretation(job){
+  const parts=job.fields.map(f=>f.raw)
+  const [first,next]=job.command.split(/\s+/,2)
+  if(!first) return ''
+  const split='Reading “'+parts.join(' ')+'” as the schedule and “'+first+'” as the command.'
+  if(quartzWeekday(first)){
+    return 'Possible Quartz expression. '+split+' Linux cron does not support this weekday token. Check seconds and weekday rules before converting.'
+  }
+  if(/^(?:[\d*]|sun|mon|tue|wed|thu|fri|sat)/i.test(first) && possibleSeconds([...parts,first])){
+    return 'Possible seconds field. '+split+' For Linux-compatible fields, 0 30 9 * * * becomes 30 9 * * *. Five-field cron cannot express nonzero seconds.'
+  }
+  if(next && (/^(root|daemon|www-data|nobody|postgres|mysql|apache|nginx|cron)$/i.test(first) ||
+    (/^[a-z_][\w-]*$/i.test(first) && next.startsWith('/') &&
+     !/^(?:python[0-9]*|node|sh|bash|ruby|perl|env|echo|cat|ls|cp|mv|rm|touch|test|find|grep|tar|rsync|sudo|cd|exec)$/i.test(first)))){
+    return 'Possible system crontab. '+split+' If “'+first+'” is a username, remove it from this copy. Keep it if it is the command.'
+  }
+  return ''
+}
+
+function diagnostics(job){
+  const {details,warnings,outputs}=inspect(job.command)
+  const issue=dateIssue(job)
+  const assumption=interpretation(job)
+  if(assumption) warnings.unshift(['Check input format',assumption])
+  if(issue) warnings.unshift(['No matching date','Choose a day that exists in the selected month.'])
+  else if(job.fields[0].values.size>1) warnings.push(['Possible overlap','Compare the job duration with the gap between runs. Cron can start another copy while the previous one is still running.'])
+  const command=details.find(([kind])=>kind==='Command')?.[1]||''
+  const script=details.find(([kind,arg])=>kind==='Argument' && !arg.startsWith('-'))?.[1]
+  const name=/^(python[.0-9]*|node|bash|sh|ruby|perl)$/.test(command.split('/').pop()) && script ? script : command
+  return {details,warnings,outputs,issue,assumption,name:assumption?job.command.split(/\s+/,2).join(' '):name.split('/').pop()||'Schedule'}
+}
+
+function tip(job,rows=[]){
   const [m,,,,w]=job.fields
   if(job.either) return 'When both day fields are restricted, either can trigger the job. A match in both still starts it only once.'
-  if(w.raw!=='*') return 'Both 0 and 7 mean Sunday. Ranges include both endpoints, so 1–5 and 5–7 share Friday.'
+  const first=/^(1-5|MON-FRI)$/i,last=/^(5-7|FRI-SUN)$/i
+  const other=first.test(w.raw)?last:last.test(w.raw)?first:null
+  if(other && rows.some(row=>row.job && other.test(row.job.fields[4].raw))){
+    return '0 and 7 mean Sunday. Both ranges 1–5 and 5–7 include Friday.'
+  }
+  if(w.raw!=='*'){
+    const names=new Set([...w.values].map(n=>days[n]))
+    return 'The weekday field '+w.raw+' matches '+[...names].join(', ')+'.'+(names.has('Sun')?' Both 0 and 7 mean Sunday.':'')
+  }
   if(job.command.includes('2>&1')) return 'Redirects are read left to right. Put 2>&1 after the log redirect to send errors to that log too.'
   if(m.raw.includes('/')) return 'Minute steps restart at the top of each hour. For example, */40 matches :00 and :40, then :00 again.'
   if(job.command.includes('%')) return 'Cron treats an unescaped % as the start of standard input, even inside quotes.'
@@ -487,13 +756,14 @@ themeButton.onclick=()=>{
   themeButton.querySelector('path').setAttribute('d',light?paths.moon:paths.sun)
   landscape()
 }
-$('#guide').onclick=()=>$('dialog').showModal()
+$('#syntax').onclick=$('#guide').onclick=()=>$('dialog').showModal()
 $('dialog button').onclick=()=>$('dialog').close()
 const samples=['*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log/sync.log 2>&1','0 2 * * * /opt/backup.sh','30 8 1 * * /usr/bin/node /app/report.js','* * * * * ./cleanup.sh > /dev/null 2>&1']
 samples.push('*/15 * * * 1-5 /usr/bin/python3 /opt/scripts/sync.py >> /var/log/sync.log 2>&1\n0 2 * * * /opt/backup.sh\n30 8 1 * * /usr/bin/node /app/report.js')
 samples.push(['1-5','5-7','10-1'].map((range,i)=>'*/15 * * * '+range+' /usr/bin/python3 /opt/scripts/sync'+(i+1)+'.py >> /var/log/sync.log 2>&1').join('\n'))
 const input=$('#job')
-let current
+let current,previousInput,revealEntry
+let zones=new Set()
 function add(parent,tag,text,cls=''){
   const child=document.createElement(tag)
   child.className=cls
@@ -505,6 +775,9 @@ function times(){
   if(!current) return
   const local=$('#zone').value==='local'
   const format=new Intl.DateTimeFormat('en-US',{timeZone:local?undefined:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'})
+  const zone=$('#zoneName')
+  zone.hidden=!local
+  zone.textContent=local?Intl.DateTimeFormat().resolvedOptions().timeZone:''
   const box=$('#times')
   box.replaceChildren()
   const now=new Date()
@@ -514,7 +787,8 @@ function times(){
     row.title=format.format(run)
     add(row,'span',f.weekday)
     add(row,'div',f.month+' '+f.day+(f.year!= (local?now.getFullYear():now.getUTCFullYear())?' '+f.year:''))
-    add(row,'b',f.hour+':'+f.minute)
+    const time=add(row,'b',f.hour+':'+f.minute)
+    if(local) add(time,'small',' '+f.timeZoneName)
   }
   if(!box.childElementCount) add(box,'p','No matching dates in the next 40 years. Check the day and month combination.')
 }
@@ -526,15 +800,78 @@ function view(name){
   }
 }
 for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>view(b.dataset.view)
-let analyzed=[],weekOffset=0
-const lineNames=lines=>Array.from(lines,n=>'L'+n).join(', ')
-function showWeek(){
+let analyzed=[],excluded=[],weekOffset=0
+function selectSource(row){
+  const start=input.value.split('\n',row.number-1).reduce((n,line)=>n+line.length+1,0)
+  const [from,to]=row.selection||[0,row.error?0:row.line.length]
+  input.focus()
+  input.setSelectionRange(start+from,start+to)
+  const marker=gutter.children[row.number-1]
+  if(marker){
+    const offset=marker.getBoundingClientRect().top-gutter.getBoundingClientRect().top
+    input.scrollTop+=offset-input.clientHeight/3
+    syncGutter()
+  }
+  updateLine()
+  input.scrollIntoView({block:'center'})
+}
+function sourceLinks(parent,rows){
+  if(rows.length>50){
+    const panel=add(parent,'details','','sources')
+    add(panel,'summary','Show '+rows.length+' source lines')
+    panel.ontoggle=()=>{
+      if(panel.open && panel.childElementCount===1) appendLinks(panel,rows)
+    }
+  }else appendLinks(parent,rows)
+}
+function appendLinks(parent,rows){
+  for(const [i,row] of rows.entries()){
+    if(i) parent.append(', ')
+    const link=add(parent,'a','L'+row.number+' · '+row.info.name)
+    link.href='#job'
+    link.onclick=e=>{e.preventDefault();selectSource(row)}
+  }
+}
+const dateLabel=date=>months[date.getUTCMonth()]+' '+date.getUTCDate()
+function weekLabel(week){
+  const start=week[0].day,end=week[6].day
+  return dateLabel(start)+(start.getUTCFullYear()===end.getUTCFullYear()?'':', '+start.getUTCFullYear())+' – '+dateLabel(end)+', '+end.getUTCFullYear()
+}
+const scroller=$('.scrollMap')
+function updateScrollHint(){
+  const overflow=scroller.scrollWidth-scroller.clientWidth
+  $('.scrollHint').hidden=overflow<=1
+  scroller.classList.toggle('more',overflow-scroller.scrollLeft>1)
+}
+scroller.addEventListener('scroll',updateScrollHint)
+new ResizeObserver(updateScrollHint).observe(scroller)
+function uncertainLines(){
+  return analyzed.filter(row=>row.info.assumption).map(row=>row.number)
+}
+function zoneLabel(){
+  return $('#zone').value==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
+}
+function showWeek(announce=false){
+  const note=$('#clockNote')
+  note.hidden=!zones.size
+  const clock=zoneLabel()
+  note.textContent=zones.size?'Ignored CRON_TZ: '+[...zones].join(', ')+'. Predictions and heatmap use '+clock+'. Check the server time zone.':''
+  const risks=$('#risks')
+  risks.replaceChildren()
+  for(const preview of document.querySelectorAll('.fix[open]')) preview.ontoggle()
+  $('.skip').hidden=true
   if(!analyzed.length) return
   const local=$('#zone').value==='local'
   const week=weekly(analyzed,new Date(),local,weekOffset)
-  const label=date=>months[date.getUTCMonth()]+' '+date.getUTCDate()
+  const range=weekLabel(week)
   $('#insights').hidden=false
-  $('#week').textContent=label(week[0].day)+' – '+label(week[6].day)+', '+week[6].day.getUTCFullYear()+' · '+(local?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC')
+  $('#week').textContent=range+' · '+(local?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC')
+  const uncertain=uncertainLines()
+  const coverage=excluded.length?analyzed.length+' of '+(analyzed.length+excluded.length)+' jobs checked · '+lineNames(excluded.map(row=>row.number))+' excluded. ':''
+  const prefix=(excluded.length?'Partial · ':'')+(uncertain.length?'Provisional · ':'')
+  const notice=$('#weekNotice')
+  notice.hidden=!prefix
+  notice.textContent=coverage+(uncertain.length?'Provisional heatmap and findings. Check the input format on '+lineNames(uncertain)+'.':'')
   const map=$('#map'), findings=$('#findings'), slot=$('#slot')
   map.replaceChildren()
   findings.replaceChildren()
@@ -542,24 +879,44 @@ function showWeek(){
   add(map,'span','')
   for(let h=0;h<24;h++) add(map,'span',h%3?'':pad(h))
   const peak=Math.max(1,...week.flatMap(d=>d.hours.map(h=>h.starts)))
-  let selected
-  function finding(title,text){
+  let selected,focusable
+  function finding(title,text,label,lines){
+    if(!risks.childElementCount) add(risks,'span',prefix+$('#week').textContent,'range')
+    const link=add(risks,'a',label)
+    link.href='#finding-'+findings.childElementCount
     const item=add(findings,'div','')
-    add(item,'strong',title+' · ')
-    add(item,'span',text)
+    item.id=link.hash.slice(1)
+    item.tabIndex=-1
+    add(item,'strong',prefix+title+' · ')
+    add(item,'span',text+' ')
+    sourceLinks(item,analyzed.filter(row=>lines.has(row.number)))
   }
   for(const day of week){
     const name=days[day.day.getUTCDay()]
     add(map,'span',name)
-    const collisions=day.hours.reduce((sum,h)=>sum+h.collisions,0)
-    if(collisions) finding(name+' collision',lineNames(day.involved)+' involved in simultaneous starts at '+collisions+(collisions===1?' minute.':' minutes.'))
+    const collisions=sharedMinutes(day)
+    if(collisions){
+      const count=collisions+(collisions===1?' time':' times')
+      const lines=lineNames(day.involved)
+      const message=day.involved.size===2
+        ? lines.replace(', ',' and ')+' start together '+count+' on '+name+'.'
+        : 'Two or more jobs start together '+count+' on '+name+'.'
+      finding(name+' collision',message,name+' · '+collisions+(collisions===1?' collision':' collisions'),day.involved)
+    }
     day.hours.forEach(({starts,collisions},h)=>{
       const cell=add(map,'button','','cell')
-      const title=name+' '+label(day.day)+' '+pad(h)+':00 · '+starts+' starts'
+      const title=prefix+name+' '+dateLabel(day.day)+' '+pad(h)+':00 · '+starts+' starts'
       cell.title=title+(collisions?' · '+collisions+' shared minutes':'')
       cell.setAttribute('aria-label',cell.title)
       cell.disabled=!starts
       if(!starts) return
+      if(!focusable) focusable=cell
+      cell.tabIndex=cell===focusable?0:-1
+      cell.onfocus=()=>{
+        focusable.tabIndex=-1
+        focusable=cell
+        cell.tabIndex=0
+      }
       cell.classList.add(collisions?'overlap':'active')
       cell.style.setProperty('--level',30+65*Math.sqrt(starts/peak)+'%')
       cell.setAttribute('aria-pressed','false')
@@ -568,24 +925,76 @@ function showWeek(){
         selected=cell
         cell.setAttribute('aria-pressed','true')
         const lines=[title]
+        const sources=new Set()
         for(let m=0;m<60;m++){
           const index=h*60+m
           if(!day.counts[index]) continue
           const matches=day.jobs.filter(({job})=>job.fields[1].values.has(h)&&job.fields[0].values.has(m))
+          for(const row of matches) sources.add(row)
           lines.push(pad(h)+':'+pad(m)+'  '+lineNames(matches.map(r=>r.number))+(day.repeats[index]>1?' (twice)':''))
         }
-        slot.textContent=lines.join('\n')
+        slot.replaceChildren()
+        sourceLinks(slot,[...sources])
+        slot.append('\n'+lines.join('\n'))
+        slot.scrollTop=0
       }
     })
   }
-  if(analyzed.length>1 && !findings.childElementCount) add(findings,'p','No simultaneous starts among valid entries this week.')
+  if(analyzed.length>1 && !findings.childElementCount) add(findings,'p',prefix+'No simultaneous starts found for '+range+(uncertain.length?' under the assumed five-field format.':'.'))
+  if(coverage){
+    const note=add(findings,'div',coverage,'coverage')
+    for(const row of excluded){
+      const edit=add(note,'button',(row.fix?'Review fix':'Edit')+' · L'+row.number)
+      edit.onclick=()=>{
+        const button=revealEntry(row.number)
+        const panel=button.parentElement.nextElementSibling
+        if(row.fix && panel?.matches('.fix')){
+          panel.open=true
+          panel.querySelector('summary').focus()
+          panel.scrollIntoView({block:'center'})
+        }else selectSource(row)
+      }
+    }
+  }
+  if(announce){
+    const total=week.reduce((sum,day)=>sum+sharedMinutes(day),0)
+    $('#weekStatus').textContent=coverage+prefix+$('#week').textContent+' · '+total+' shared minutes.'
+  }
+  updateScrollHint()
   for(const {file,lines,overwrite} of sharedOutputs(analyzed)){
-    finding('Shared output',lineNames(lines)+' redirect to '+file+'. '+(overwrite?'A write may overwrite earlier output.':'Concurrent writes may mix log entries.'))
+    finding('Shared output',lineNames(lines)+' redirect to '+file+'. '+(overwrite?'A write may overwrite earlier output.':'Concurrent writes may mix log entries.'),'Shared output · '+lineNames(lines),lines)
+  }
+  $('.skip').hidden=!findings.childElementCount
+}
+$('#map').onkeydown=e=>{
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-24,ArrowDown:24}[e.key]
+  if(!step) return
+  e.preventDefault()
+  const cells=[...$('#map').querySelectorAll('button')]
+  for(let i=cells.indexOf(e.target)+step;cells[i];i+=step){
+    if(!cells[i].disabled){cells[i].focus();break}
   }
 }
-$('#previous').onclick=()=>{weekOffset--;showWeek()}
-$('#next').onclick=()=>{weekOffset++;showWeek()}
-$('#today').onclick=()=>{weekOffset=0;showWeek()}
+$('#previous').onclick=()=>{weekOffset--;showWeek(true)}
+$('#next').onclick=()=>{weekOffset++;showWeek(true)}
+$('#today').onclick=()=>{weekOffset=0;showWeek(true)}
+
+function previewImpact(row){
+  const candidate={number:row.number,job:parse(row.fix.preview)}
+  const local=$('#zone').value==='local', now=new Date()
+  const before=weekly(analyzed,now,local,weekOffset)
+  const after=weekly([...analyzed,candidate],now,local,weekOffset)
+  const changes=repairChanges(before,after,row.number)
+  const outputs=sharedOutputs([...analyzed,candidate]).filter(file=>file.lines.has(row.number))
+  const info=diagnostics(candidate.job)
+  const omitted=excluded.filter(item=>item!==row).map(item=>item.number)
+  const prefix=(omitted.length?'Partial · '+lineNames(omitted)+' excluded · ':'')+
+    (info.assumption||uncertainLines().length?'Provisional · ':'')
+  return [info.assumption,info.issue,prefix+weekLabel(before)+' · '+zoneLabel(),
+    ...(changes.length?['Day totals and overlaps for the proposed job',...changes]:['No new simultaneous starts.']),
+    ...outputs.map(file=>'Shared output · '+file.file+' · '+lineNames(file.lines)+(file.overwrite?' · May overwrite output.':'')),
+    ...(!outputs.length?['No new shared output.']:[])].filter(Boolean)
+}
 
 function offerFix(parent,row){
   if(!row.fix) return
@@ -594,6 +1003,12 @@ function offerFix(parent,row){
   add(panel,'p','One valid example. Check that it matches your intent before applying.')
   add(panel,'code',row.fix.preview)
   add(panel,'div',row.fix.summary)
+  const impact=add(panel,'div','','impact')
+  panel.ontoggle=()=>{
+    if(!panel.open || !panel.isConnected) return
+    impact.replaceChildren()
+    for(const detail of previewImpact(row)) add(impact,'div',detail)
+  }
   const apply=add(panel,'button','Apply to line '+row.number,'primary')
   apply.onclick=()=>{
     const lines=input.value.split('\n')
@@ -604,21 +1019,39 @@ function offerFix(parent,row){
       apply.textContent='Split this batch first. The edit exceeds 65,536 characters.'
       return
     }
-    input.value=updated
-    analyze()
-    const target=$('#entries button[data-line="'+row.number+'"]')
-    if(target){target.click();target.focus()}
-    else input.focus()
+    replaceInput(updated)
+    const target=revealEntry?.(row.number)
+    if(target) target.click()
+    const message=document.createElement('div')
+    message.className='applied'
+    message.textContent='Updated L'+row.number
+    const revert=add(message,'button','Undo')
+    revert.onclick=undo
+    const anchor=target?.parentElement||$('.editor')
+    anchor.after(message)
+    revert.focus()
+    message.scrollIntoView({block:'center'})
   }
 }
 
 function reset(){
+  $('.applied')?.remove()
+  $('#entries').replaceChildren()
+  $('#error').replaceChildren()
   analyzed=[]
+  excluded=[]
+  zones=new Set()
+  showWeek()
+  $('#interpretation').textContent=''
+  $('#weekStatus').textContent=''
+  $('#selectedJob').textContent=''
+  $('#verdict').textContent=''
   $('#insights').hidden=true
   for(const selector of ['#map','#slot','#findings']) $(selector).replaceChildren()
 
+  revealEntry=undefined
+  $('#back').onclick=null
   $('#batch').hidden=true
-  $('#entries').replaceChildren()
   $('#counts').textContent=''
   clearDetails()
 }
@@ -633,56 +1066,123 @@ function analyze(){
   try{batch=parseCrontab(input.value)}
   catch(e){return showError(e.message)}
   const {entries,skipped}=batch
+  zones=batch.zones
   if(!entries.length) return showError('Enter a five-field job. Blank lines, comments and assignments are skipped.')
   analyzed=entries.filter(row=>row.job)
+  excluded=entries.filter(row=>!row.job)
+  const reports=new Map()
+  for(const row of analyzed){
+    if(!reports.has(row.job)) reports.set(row.job,diagnostics(row.job))
+    row.info=reports.get(row.job)
+  }
+  view('schedule')
   showWeek()
   if(entries.length===1 && !skipped && !input.value.includes('\n')){
     const row=entries[0]
-    if(row.job) return renderJob(row.job)
+    if(row.job) return renderJob(row)
     showError(row.error)
+    if(row.selection) add($('#error'),'button','Edit field').onclick=()=>selectSource(row)
     return offerFix($('#error'),row)
   }
   $('#batch').hidden=false
-  $('#counts').textContent=analyzed.length+' valid · '+(entries.length-analyzed.length)+' invalid'+(skipped?' · '+skipped+' comments or assignments ignored':'')+' · Select a line to inspect or correct it'
+  const uncertain=uncertainLines()
+  const formatNote=uncertain.length?' · Format review: '+uncertain.length+' · Provisional results':''
+  const countLabel=uncertain.length?' parsed without format warnings':' parsed'
+  $('#counts').textContent=(analyzed.length-uncertain.length)+countLabel+formatNote+' · '+(entries.length-analyzed.length)+' invalid'+(skipped?' · '+skipped+' comments or assignments ignored':'')+' · Select a line to inspect or correct it'
   const list=$('#entries')
   let active
-  for(const row of entries){
-    const button=add(list,'button','',row.job?'entry':'entry invalid')
+  $('#back').onclick=()=>{
+    active.focus()
+    active.scrollIntoView({block:'center'})
+  }
+  let rendered=0
+  const more=add(list,'button','','more')
+  function appendPage(){
+    const stop=Math.min(entries.length,rendered+100)
+    const page=document.createDocumentFragment()
+    for(;rendered<stop;rendered++) renderEntry(entries[rendered],page)
+    more.before(page)
+    more.hidden=rendered===entries.length
+    more.textContent='Show more jobs · '+rendered+' of '+entries.length+' shown'
+  }
+  more.onclick=()=>{
+    const next=entries[rendered]
+    appendPage()
+    list.querySelector('[data-line="'+next.number+'"]').focus()
+  }
+  revealEntry=number=>{
+    while(rendered<entries.length && entries[rendered].number<=number) appendPage()
+    return list.querySelector('[data-line="'+number+'"]')
+  }
+  function renderEntry(row,page){
+    const wrapper=add(page,'div','','jobRow')
+    const button=add(wrapper,'button','',row.job?'entry':'entry invalid')
     add(button,'code','L'+row.number)
-    add(button,'span',row.error||row.job.summary)
-    add(button,'span',row.job?.command||row.line,'source')
-    add(button,'span',row.job?'›':'!')
-    button.title=row.line
-    button.dataset.line=row.number
-    offerFix(list,row)
-    if(row.job){
-      button.setAttribute('aria-pressed','false')
-      button.onclick=()=>{
-        active?.setAttribute('aria-pressed','false')
-        active=button
-        button.setAttribute('aria-pressed','true')
-        renderJob(row.job)
-      }
-      if(!active) button.click()
-    }else{
-      button.onclick=()=>{
-        const start=input.value.split('\n').slice(0,row.number-1).join('\n').length+(row.number>1?1:0)
-        input.focus()
-        input.setSelectionRange(start,start+row.line.length)
+    let selectJob
+    const count=row.info?.warnings.length
+    if(count){
+      const link=add(wrapper,'button',count+(count===1?' warning':' warnings'),'warnLink')
+      link.setAttribute('aria-label','L'+row.number+' · '+link.textContent+' · Open Diagnostics')
+      link.onclick=()=>{
+        selectJob()
+        view('checks')
+        $('#checks').focus()
+        $('#results').scrollIntoView({block:'start'})
       }
     }
+    add(button,'span',row.error||row.info.issue||(row.info.assumption?'Check input format':row.job.summary))
+    const source=add(button,'span',row.info?.name||row.line,'source')
+    add(button,'span',row.job?'Inspect':row.selection?'Edit field':'Edit line',row.job?'inspect':'edit')
+    button.title=row.line
+    button.dataset.line=row.number
+    offerFix(page,row)
+    if(row.job){
+      button.setAttribute('aria-pressed','false')
+      selectJob=()=>{
+        if(active){
+          active.setAttribute('aria-pressed','false')
+          active.querySelector('.source').textContent=active.dataset.name
+        }
+        button.dataset.name=row.info.name
+        source.textContent=row.job.command||row.info.name
+        active=button
+        button.setAttribute('aria-pressed','true')
+        renderJob(row)
+      }
+      button.onclick=()=>{
+        selectJob()
+        $('#selectedJob').focus()
+        $('#results').scrollIntoView({block:'start'})
+      }
+      if(!active) selectJob()
+    }else{
+      button.onclick=()=>selectSource(row)
+    }
   }
+  appendPage()
   list.scrollTop=0
 }
 function showError(message){
   $('#error').textContent=message
   $('#error').hidden=false
 }
-function renderJob(job){
+function renderJob(row){
+  const {job,info,number}=row
+  const {details,warnings,issue,assumption,name}=info
+  $('#runNotice').hidden=!assumption
+  $('#interpretation').hidden=!assumption
+  $('#interpretation').textContent=assumption
+  if(assumption) add($('#interpretation'),'button','Edit L'+number).onclick=()=>selectSource({...row,selection:[0,0]})
   clearDetails()
   current=job
-  add($('#tip'),'strong','Did you know? ')
-  add($('#tip'),'span',tip(job))
+  $('#identity').hidden=$('#batch').hidden
+  $('#selectedJob').textContent='L'+number+' · '+name
+  $('#warningCount').hidden=!warnings.length
+  $('#warningCount').textContent='('+warnings.length+')'
+  $('#verdict').classList.toggle('warning',!!(issue||assumption))
+  $('#verdict').textContent=issue||(assumption?'Check input format':'Valid schedule')
+  add($('#tip'),'strong',issue?'Try this: ':'Did you know? ')
+  add($('#tip'),'span',issue?'Choose an earlier day or a month that includes this day.':tip(job,analyzed))
   $('#summary').textContent=current.summary
   current.fields.forEach(({raw,text},i)=>{
     const block=add($('.fields'),'div','','field')
@@ -692,8 +1192,6 @@ function renderJob(job){
     add(block,'small',text)
   })
   if(current.either) $('#rule').textContent='Either day field can trigger a run.'
-  const {details,warnings}=inspect(current.command)
-  if(current.fields[0].values.size>1) warnings.push(['Possible overlap','Compare the job duration with the gap between runs. Cron can start another copy while the previous one is still running.'])
   function rows(parent,items){
     for(const [title,description] of items){
       const row=add(parent,'div','','detail')
@@ -704,26 +1202,117 @@ function renderJob(job){
   rows($('#command'),details)
   add($('#command'),'p',current.command?'Static interpretation only. Complex shell syntax may be misread.':'Add a command after the five fields to inspect it.')
   times()
-  if(!$('.time')) warnings.unshift(['No upcoming runs','Review the month and date fields.'])
   rows($('#checks'),warnings)
   add($('#checks'),'p','Check the server time zone, file permissions and job logs to verify actual execution.')
-  view('schedule')
   $('#results').hidden=false
 }
-function fitEditor(){
-  input.rows=Math.min(8,Math.max(2,input.value.split('\n').length))
+// Mirror wrapping at the textarea's inner width so continuations have no number.
+const gutter=$('#gutter')
+function updateLine(){
+  if(gutter.hidden) return
+  const index=input.value.slice(0,input.selectionStart).split('\n').length-1
+  gutter.querySelector('.selected')?.classList.remove('selected')
+  gutter.children[index]?.firstElementChild.classList.add('selected')
 }
-function loadExample(i){weekOffset=0;input.value=samples[i];fitEditor();analyze()}
+function syncGutter(){
+  if(gutter.hidden) return
+  gutter.style.height=input.clientHeight+'px'
+  gutter.style.setProperty('--wrap',input.clientWidth+'px')
+  gutter.scrollTop=input.scrollTop
+}
+input.addEventListener('scroll',syncGutter)
+new ResizeObserver(syncGutter).observe(input)
+for(const event of ['selectionchange','select','keyup','click']) input.addEventListener(event,updateLine)
+function fitEditor(){
+  const lines=input.value.split('\n')
+  gutter.hidden=lines.length===1
+  $('.prompt').hidden=!gutter.hidden
+  while(gutter.childElementCount>(gutter.hidden?0:lines.length)) gutter.lastElementChild.remove()
+  if(!gutter.hidden){
+    gutter.style.width=(String(lines.length).length+1)*8+'px'
+    const fragment=document.createDocumentFragment()
+    lines.forEach((line,i)=>{
+      const text=line||'\u200b'
+      const existing=gutter.children[i]
+      if(existing){
+        if(existing.lastChild.data!==text) existing.lastChild.data=text
+        return
+      }
+      const row=add(fragment,'div','')
+      add(row,'span','L'+(i+1))
+      row.append(text)
+    })
+    gutter.append(fragment)
+    updateLine()
+  }
+  input.style.height='auto'
+  input.style.height=Math.min(input.scrollHeight,320)+'px'
+  syncGutter()
+}
+window.addEventListener('resize',fitEditor)
+function forgetUndo(){
+  previousInput=undefined
+  $('#undo').hidden=true
+}
+function replaceInput(value){
+  if(value===input.value){if(value) analyze();return}
+  previousInput=input.value
+  $('#undo').hidden=false
+  input.value=value
+  fitEditor()
+  if(value) analyze()
+  else reset()
+}
+function undo(){
+  input.value=previousInput
+  if(input.value===draft) discardDraft()
+  forgetUndo()
+  fitEditor()
+  if(input.value) analyze()
+  else reset()
+  input.focus()
+}
+$('#undo').onclick=undo
+let draft
+function discardDraft(){
+  draft=undefined
+  $('#draftBar').hidden=true
+}
+$('#discard').onclick=discardDraft
+$('#restore').onclick=()=>{
+  const value=draft
+  discardDraft()
+  weekOffset=0
+  replaceInput(value)
+  input.focus()
+}
+function loadExample(i){
+  if(draft===undefined && input.value.trim() && !samples.includes(input.value)){
+    draft=input.value
+    $('#draftBar').hidden=false
+  }
+  weekOffset=0
+  replaceInput(samples[i])
+}
 $('#examples').onchange=e=>{loadExample(e.target.selectedIndex-1);e.target.selectedIndex=0}
-$('#zone').onchange=()=>{times();showWeek()}
-$('#zone').options[1].textContent='Local · '+Intl.DateTimeFormat().resolvedOptions().timeZone
+$('#zone').onchange=()=>{times();showWeek(true)}
 $('#analyze').onclick=analyze
-input.oninput=()=>{reset();fitEditor()}
-input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();analyze()}}
-function clearJob(){weekOffset=0;input.value='';fitEditor();reset()}
-$('#clear').onclick=()=>{clearJob();input.focus()}
-window.addEventListener('pagehide',clearJob)
+input.oninput=()=>{weekOffset=0;forgetUndo();reset();fitEditor()}
+input.onkeydown=e=>{
+  if(!e.ctrlKey && !e.metaKey) return
+  if(e.key==='Enter'){e.preventDefault();analyze()}
+  if(e.key==='z' && !e.shiftKey && previousInput!==undefined){e.preventDefault();undo()}
+}
+$('#clear').onclick=()=>{weekOffset=0;replaceInput('');input.focus()}
+window.addEventListener('pagehide',()=>{
+  discardDraft()
+  forgetUndo()
+  input.value=''
+  fitEditor()
+  reset()
+})
 loadExample(0)
+forgetUndo()
 setInterval(times,15000)
 landscape()
 </script>
