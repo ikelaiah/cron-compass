@@ -2,7 +2,7 @@
 
 ## 🧭 v1.1.0
 
-Download **index.html** from the release assets and open it in a modern browser. Cron Compass runs offline, keeps input in tab memory and never runs your commands.
+Download [index.html](https://raw.githubusercontent.com/ikelaiah/cron-compass/v1.1.0/index.html) using Save As and open it in a modern browser. Cron Compass runs offline, keeps input in tab memory and never runs your commands.
 
 - Check likely format mistakes, impossible dates and ignored time zones before using predictions. Partial results identify excluded lines. Unsupported Quartz placeholders no longer trigger a guessed repair.
 - Review shared minutes, peak simultaneous jobs, collision partners and log destinations before applying a fix. Undo changes or restore your draft after exploring examples.
