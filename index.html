@@ -209,6 +209,19 @@ textarea{min-width:0}
  #identity{padding-inline:12px}
  .actions{justify-content:space-between}
 }
+.entry.invalid{grid-template-columns:55px minmax(0,1fr) minmax(0,1fr) 72px}
+#interpretation button,.coverage button{color:var(--mint);text-decoration:underline}
+.coverage{color:var(--warning)}
+@media(max-width:650px){
+ .entry.invalid{grid-template-columns:32px minmax(0,1fr) 55px}
+ .entry.invalid .source{grid-column:2/-1}
+ .jobRow:has(.warnLink) code{padding-bottom:45px}
+ .warnLink{height:44px;top:28px}
+ .fix summary{padding-block:11px}
+ #insights .row button,#risks a,.coverage button,#interpretation button,#back{min-height:44px;min-width:44px}
+ #risks a{display:flex;align-items:center}
+ #insights .row h2{width:100%}
+}
 </style>
 <header><nav>
 <div class="logo"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><path d="M18 1v5M18 30v5M1 18h5M30 18h5M26 10l-5 11-11 5 5-11Z"/><path fill="currentColor" d="m26 10-5 11-6-6Z"/></svg>Cron Compass</div>
@@ -256,6 +269,7 @@ textarea{min-width:0}
 <pre><code>30  9  *  *  1-5  /opt/report.sh</code></pre>
 Minute (0–59), hour (0–23), day of month (1–31), month (1–12), weekday (0–7, Sunday is 0 or 7), then an optional command.
 <ul><li><code>*</code> matches every value.</li><li><code>1,3,5</code> lists values and <code>1-5</code> includes both ends.</li><li><code>*/15</code> steps through a field, starting at its minimum.</li><li>Use three-letter names like <code>JAN</code> or <code>MON-FRI</code>.</li></ul>
+<p>For a leading zero seconds field, <code>0 30 9 * * *</code> becomes <code>30 9 * * *</code> (09:30) if the remaining fields use Linux syntax. Five-field cron cannot express nonzero seconds. Quartz uses different weekday rules and special tokens such as <code>?</code>. Check the intended days before converting.</p>
 <p>Enter one user crontab job per line. Blank lines, full-line comments and variable assignments are skipped. Select a valid row to inspect it or an invalid row to edit it. System username fields, macros and seconds are unsupported. Predictions use the selected clock. Daylight saving behavior varies by cron daemon. Command hints are approximate. Remove secrets before pasting.</p></dialog>
 <script id="engine">
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
@@ -497,8 +511,11 @@ function interpretation(job){
   const [first,next]=job.command.split(/\s+/,2)
   if(!first) return ''
   const split='Reading “'+parts.join(' ')+'” as the schedule and “'+first+'” as the command.'
+  if(first==='?' || /^(?:[0-7]|MON|TUE|WED|THU|FRI|SAT|SUN)(?:L|#\d)$/i.test(first)){
+    return 'Possible Quartz expression. '+split+' Linux cron does not support this weekday token. Check seconds and weekday rules before converting.'
+  }
   if(/^(?:[\d*]|sun|mon|tue|wed|thu|fri|sat)/i.test(first) && possibleSeconds([...parts,first])){
-    return 'Possible seconds field. '+split+' Convert a six-field expression to five fields before relying on these times.'
+    return 'Possible seconds field. '+split+' For Linux-compatible fields, 0 30 9 * * * becomes 30 9 * * *. Five-field cron cannot express nonzero seconds.'
   }
   if(next && (/^(root|daemon|www-data|nobody|postgres|mysql|apache|nginx|cron)$/i.test(first) ||
     (/^[a-z_][\w-]*$/i.test(first) && next.startsWith('/') &&
@@ -518,13 +535,17 @@ function diagnostics(job){
   const command=details.find(([kind])=>kind==='Command')?.[1]||''
   const script=details.find(([kind,arg])=>kind==='Argument' && !arg.startsWith('-'))?.[1]
   const name=/^(python[.0-9]*|node|bash|sh|ruby|perl)$/.test(command.split('/').pop()) && script ? script : command
-  return {details,warnings,issue,assumption,name:name.split('/').pop()||'Schedule'}
+  return {details,warnings,issue,assumption,name:assumption?job.command.split(/\s+/,2).join(' '):name.split('/').pop()||'Schedule'}
 }
 
-function tip(job){
+function tip(job,rows=[]){
   const [m,,,,w]=job.fields
   if(job.either) return 'When both day fields are restricted, either can trigger the job. A match in both still starts it only once.'
-  if(/^(1-5|5-7|MON-FRI|FRI-SUN)$/i.test(w.raw)) return '0 and 7 mean Sunday. Both ranges 1–5 and 5–7 include Friday.'
+  const first=/^(1-5|MON-FRI)$/i,last=/^(5-7|FRI-SUN)$/i
+  const other=first.test(w.raw)?last:last.test(w.raw)?first:null
+  if(other && rows.some(row=>row.job && other.test(row.job.fields[4].raw))){
+    return '0 and 7 mean Sunday. Both ranges 1–5 and 5–7 include Friday.'
+  }
   if(w.raw!=='*'){
     const names=new Set([...w.values].map(n=>days[n]))
     return 'The weekday field '+w.raw+' matches '+[...names].join(', ')+'.'+(names.has('Sun')?' Both 0 and 7 mean Sunday.':'')
@@ -702,7 +723,7 @@ function view(name){
   }
 }
 for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>view(b.dataset.view)
-let analyzed=[],weekOffset=0
+let analyzed=[],excluded=[],weekOffset=0
 function selectSource(row){
   const start=input.value.split('\n',row.number-1).reduce((n,line)=>n+line.length+1,0)
   const [from,to]=row.selection||[0,row.error?0:row.line.length]
@@ -756,10 +777,11 @@ function showWeek(announce=false){
   $('#insights').hidden=false
   $('#week').textContent=range+' · '+(local?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC')
   const uncertain=uncertainLines()
-  const prefix=uncertain.length?'Provisional · ':''
+  const coverage=excluded.length?analyzed.length+' of '+(analyzed.length+excluded.length)+' jobs checked · '+lineNames(excluded.map(row=>row.number))+' excluded. ':''
+  const prefix=(excluded.length?'Partial · ':'')+(uncertain.length?'Provisional · ':'')
   const notice=$('#weekNotice')
-  notice.hidden=!uncertain.length
-  notice.textContent=uncertain.length?'Provisional heatmap and findings. Check the input format on '+lineNames(uncertain)+'.':''
+  notice.hidden=!prefix
+  notice.textContent=coverage+(uncertain.length?'Provisional heatmap and findings. Check the input format on '+lineNames(uncertain)+'.':'')
   const map=$('#map'), findings=$('#findings'), slot=$('#slot')
   map.replaceChildren()
   findings.replaceChildren()
@@ -829,9 +851,24 @@ function showWeek(announce=false){
     })
   }
   if(analyzed.length>1 && !findings.childElementCount) add(findings,'p',prefix+'No simultaneous starts found for '+range+(uncertain.length?' under the assumed five-field format.':'.'))
+  if(coverage){
+    const note=add(findings,'div',coverage,'coverage')
+    for(const row of excluded){
+      const edit=add(note,'button',(row.fix?'Review fix':'Edit')+' · L'+row.number)
+      edit.onclick=()=>{
+        const button=$('#entries [data-line="'+row.number+'"]')
+        const panel=button.parentElement.nextElementSibling
+        if(row.fix && panel?.matches('.fix')){
+          panel.open=true
+          panel.querySelector('summary').focus()
+          panel.scrollIntoView({block:'center'})
+        }else selectSource(row)
+      }
+    }
+  }
   if(announce){
     const total=week.reduce((sum,day)=>sum+sharedMinutes(day),0)
-    $('#weekStatus').textContent=prefix+$('#week').textContent+' · '+total+' shared minutes.'
+    $('#weekStatus').textContent=coverage+prefix+$('#week').textContent+' · '+total+' shared minutes.'
   }
   updateScrollHint()
   for(const {file,lines,overwrite} of sharedOutputs(analyzed)){
@@ -859,7 +896,9 @@ function previewImpact(row){
   const changes=repairChanges(before,after,row.number)
   const outputs=sharedOutputs([...analyzed,candidate]).filter(file=>file.lines.has(row.number))
   const info=diagnostics(candidate.job)
-  const prefix=info.assumption||uncertainLines().length?'Provisional · ':''
+  const omitted=excluded.filter(item=>item!==row).map(item=>item.number)
+  const prefix=(omitted.length?'Partial · '+lineNames(omitted)+' excluded · ':'')+
+    (info.assumption||uncertainLines().length?'Provisional · ':'')
   return [info.assumption,info.issue,prefix+weekLabel(before)+' · '+$('#zone').selectedOptions[0].textContent,
     ...(changes.length?changes:['No new simultaneous starts.']),
     ...outputs.map(file=>'Shared output · '+file.file+' · '+lineNames(file.lines)+(file.overwrite?' · May overwrite output.':'')),
@@ -909,6 +948,7 @@ function reset(){
   $('#entries').replaceChildren()
   $('#error').replaceChildren()
   analyzed=[]
+  excluded=[]
   zones=new Set()
   showWeek()
   $('#interpretation').textContent=''
@@ -937,6 +977,7 @@ function analyze(){
   zones=batch.zones
   if(!entries.length) return showError('Enter a five-field job. Blank lines, comments and assignments are skipped.')
   analyzed=entries.filter(row=>row.job)
+  excluded=entries.filter(row=>!row.job)
   for(const row of analyzed) row.info=diagnostics(row.job)
   view('schedule')
   showWeek()
@@ -976,7 +1017,7 @@ function analyze(){
     }
     add(button,'span',row.error||row.info.issue||(row.info.assumption?'Check input format':row.job.summary))
     const source=add(button,'span',row.info?.name||row.line,'source')
-    add(button,'span',row.job?'Inspect':'!',row.job?'inspect':'')
+    add(button,'span',row.job?'Inspect':row.selection?'Edit field':'Edit line',row.job?'inspect':'')
     button.title=row.line
     button.dataset.line=row.number
     offerFix(list,row)
@@ -1009,11 +1050,13 @@ function showError(message){
   $('#error').textContent=message
   $('#error').hidden=false
 }
-function renderJob({job,info,number}){
+function renderJob(row){
+  const {job,info,number}=row
   const {details,warnings,issue,assumption,name}=info
   $('#runNotice').hidden=!assumption
   $('#interpretation').hidden=!assumption
   $('#interpretation').textContent=assumption
+  if(assumption) add($('#interpretation'),'button','Edit L'+number).onclick=()=>selectSource({...row,selection:[0,0]})
   clearDetails()
   current=job
   $('#identity').hidden=$('#batch').hidden
@@ -1023,7 +1066,7 @@ function renderJob({job,info,number}){
   $('#verdict').classList.toggle('warning',!!(issue||assumption))
   $('#verdict').textContent=issue||(assumption?'Check input format':'Valid schedule')
   add($('#tip'),'strong',issue?'Try this: ':'Did you know? ')
-  add($('#tip'),'span',issue?'Choose an earlier day or a month that includes this day.':tip(job))
+  add($('#tip'),'span',issue?'Choose an earlier day or a month that includes this day.':tip(job,analyzed))
   $('#summary').textContent=current.summary
   current.fields.forEach(({raw,text},i)=>{
     const block=add($('.fields'),'div','','field')

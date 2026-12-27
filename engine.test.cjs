@@ -70,7 +70,8 @@ test('Friday overlap includes only valid lines and counts exact minutes',()=>{
   assert.equal(week[4].hours.reduce((n,h)=>n+h.collisions,0),96)
   assert.deepEqual([...week[4].involved],[1,2])
   assert.equal(week[5].involved.size,0)
-  assert.match(tip(entries[0].job),/Sunday/)
+  assert.match(tip(entries[0].job,entries),/Sunday/)
+  assert.doesNotMatch(tip(entries[0].job),/Both ranges/)
   assert.match(entries[2].error,/0 to 7/)
   assert.equal(entries[2].fix.preview,'*/15 * * * MON-FRI sync2 >> /var/log/sync.log 2>&1')
 })
@@ -170,4 +171,12 @@ test('identical daily effects collapse into a single weekly preview',()=>{
   const changes=repairChanges(weekly(entries.slice(0,1),monday),weekly(entries,monday),2)
   assert.equal(changes.length,1)
   assert.match(changes[0],/^Mon–Sun each day/)
+})
+
+test('Quartz weekday tokens surface a provisional format with the command path',()=>{
+  for(const token of ['?','MON#2','5L']){
+    const info=diagnostics(parse('0 0 9 * * '+token+' /opt/work'))
+    assert.match(info.assumption,/Quartz/)
+    assert.equal(info.name,token+' /opt/work')
+  }
 })
