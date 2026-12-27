@@ -14,7 +14,7 @@ One HTML file · Works offline · No dependencies · No telemetry
 
 ## 🚀 Quick start
 
-1. Download [index.html from the latest release](https://github.com/ikelaiah/cron-compass/releases/latest/download/index.html) or use **Download raw file** on [the source](index.html).
+1. Save [index.html from v1.1.0](https://raw.githubusercontent.com/ikelaiah/cron-compass/v1.1.0/index.html) using **Save As** or use **Download raw file** on [the source](index.html).
 2. Open the saved file in a modern browser. You can disconnect from the internet.
 3. Paste one or more Linux user crontab entries and select **Analyze** or press **Ctrl + Enter** / **⌘ + Enter**.
 4. Select a job to inspect it. Select an error to edit the offending field when it can be identified.
