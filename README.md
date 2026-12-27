@@ -17,7 +17,7 @@ One HTML file · Works offline · No dependencies · No telemetry
 1. Download [index.html](index.html) using GitHub’s **Download raw file** button.
 2. Open the saved file in a modern browser. You can disconnect from the internet.
 3. Paste one or more Linux user crontab entries and select **Analyze** or press **Ctrl + Enter** / **⌘ + Enter**.
-4. Select a job to inspect it. Select an error to highlight the original line for editing.
+4. Select a job to inspect it. Select an error to edit the offending field when it can be identified.
 
 Try **Examples → Multiple jobs** to explore the interface without pasting your own data.
 
@@ -45,7 +45,7 @@ Select **Examples → Friday collision**. The first two jobs run every 15 minute
 1. Find the amber row in the **Weekly heatmap**. Choose an hour to see the exact minutes and line numbers. Use the arrows to explore other weeks.
 2. Look at **Shared output**. Both jobs append to the same log. Their messages can interleave even if both jobs succeed.
 3. Read the error on line 3. The weekday range `10-1` includes an impossible weekday. Select **Preview suggested fix** to see a valid example and its meaning.
-4. Check the proposed schedule before choosing **Apply to line 3**. The example uses `MON-FRI`, which introduces more collisions. Try `6-7` instead and compare the heatmap.
+4. Check the proposed schedule before choosing **Apply to line 3**. The preview shows that `MON-FRI` adds 96 collisions each day from Monday through Thursday. Friday stays at 96, now with three jobs writing to the same log. Use **Undo** beside the updated row to restore the original line.
 
 <details>
 <summary>📷 See the Friday example in light mode</summary>
@@ -67,7 +67,7 @@ Select **Examples → Friday collision**. The first two jobs run every 15 minute
 
 Select the sun for light mode or the moon for dark mode. Reloading returns to dark mode without saving a preference. **Clear** removes the visible input and results. After Clear, loading an example or applying a fix, use **Undo** or press **Ctrl + Z** / **⌘ + Z** in the editor to restore the previous input. This one-step backup lives only in tab memory until you edit again or leave the page.
 
-The overview links to collisions and shared output for the displayed week. A warning count on each affected job points to Diagnostics. Select a different job to compare it in the same tab. For the heatmap, use Tab to enter, arrow keys to move between active hours and Enter to inspect one. On narrow screens, scroll horizontally to see later hours.
+The overview links to collisions and shared output. Editing the input returns the heatmap to the current week. Select a script name in the findings or hour details to find its source. Select a warning count to open that job’s Diagnostics. Select a different job to compare it in the same tab. For the heatmap, use Tab to enter, arrow keys to move between active hours and Enter to inspect one. On narrow screens, scroll horizontally to see later hours.
 
 ## 📅 Supported syntax
 
@@ -84,7 +84,7 @@ The overview links to collisions and shared output for the displayed week. A war
 Use wildcards, lists, ranges, steps and three-letter names such as `JAN` and `MON-FRI`. With two restricted day fields, either can trigger a run. For example, `0 9 1 * MON` matches every Monday **and** the first day of every month at 09:00.
 
 - Paste one entry per line. Blank lines, full-line comments and variable assignments are skipped. When the input contains `CRON_TZ`, a notice lists ignored values and the clock used for predictions. Set the prediction clock yourself.
-- Use five-field user schedules. Anything after field five is treated as command text. Remove system username fields and convert seconds-based schedules or macros first.
+- Use five-field user schedules. Anything after field five is treated as command text. Remove system username fields and convert seconds-based schedules or macros first. Cron Compass flags likely seconds fields and usernames and shows its interpretation. These are best-effort hints. It cannot reliably distinguish a username from a command with the same name.
 - The editor accepts batches up to 65,536 characters and jobs up to 4,096 characters per line.
 - Impossible dates such as February 31 are flagged separately from syntax errors. Predictions look ahead 40 years. Daylight saving behavior varies by cron daemon. Check server logs for actual execution.
 - Command explanations are approximate, especially for nested shell syntax. The overlap hint concerns repeated runs of one job. Collision detection compares exact start minutes across jobs in the displayed week. It cannot measure how long commands run.

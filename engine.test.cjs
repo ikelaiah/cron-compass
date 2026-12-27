@@ -125,3 +125,34 @@ test('diagnostics identify interpreter scripts and count overlap once',()=>{
   assert.equal(info.name,'sync.py')
   assert.equal(info.warnings.length,1)
 })
+
+test('ambiguous inputs retain the five-field split and warn before prediction',()=>{
+  const six=parse('0 0 9 * * * /opt/t.sh')
+  assert.equal(six.command,'* /opt/t.sh')
+  assert.match(diagnostics(six).assumption,/seconds field.*0 0 9 \* \*.*“\*”/)
+  for(const account of ['root','www-data','service_1']){
+    const job=parse('0 0 9 * * '+account+' /opt/s.sh')
+    assert.match(diagnostics(job).assumption,/system crontab.*username/)
+  }
+  for(const command of ['/opt/app','python3 /opt/script','root','echo /tmp/test','']){
+    assert.equal(diagnostics(parse('0 0 9 * * '+command)).assumption,'')
+  }
+})
+test('invalid field offsets preserve whitespace and duplicate tokens',()=>{
+  const line='  30  30 * * *  /opt/job'
+  const [a,b]=parseCrontab(line).entries[0].selection
+  assert.equal(line.slice(0,a),'  30  ')
+  assert.equal(line.slice(b),' * * *  /opt/job')
+})
+test('weekday tips follow the selected schedule',()=>{
+  const t=tip(parse('0 9 * * TUE'))
+  assert.match(t,/Tue/)
+  assert.doesNotMatch(t,/Friday/)
+  assert.match(tip(parse('0 9 * * 7')),/Sunday/)
+})
+
+test('a plausible seconds field takes priority over suggesting a different hour',()=>{
+  const row=parseCrontab('0 30 9 * * 1 /job').entries[0]
+  assert.match(row.error,/Possible seconds field/)
+  assert.equal(row.fix,undefined)
+})
